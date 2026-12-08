@@ -1,9 +1,9 @@
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 
-use gtk::glib;
 use gtk::subclass::prelude::*;
+use gtk::{gio, glib};
 
-use septima_engine::ArchiveEntry;
+use septima_engine::{ArchiveEntry, TreeNode};
 
 mod imp {
     use super::*;
@@ -11,6 +11,10 @@ mod imp {
     #[derive(Default)]
     pub struct EntryObject {
         pub entry: RefCell<ArchiveEntry>,
+        pub synthetic: Cell<bool>,
+        pub file_count: Cell<usize>,
+        /// The rows inside this folder; `None` for a file or an empty folder.
+        pub children: RefCell<Option<gio::ListStore>>,
     }
 
     #[glib::object_subclass]
@@ -23,19 +27,36 @@ mod imp {
 }
 
 glib::wrapper! {
-    /// A GObject wrapper around an [`ArchiveEntry`] so it can live in a
-    /// `gio::ListStore` and back a `Gtk.ColumnView`.
+    /// One row of the archive tree: a file or a folder (with its child rows),
+    /// as a GObject so it can sit in a `gio::ListStore` under a
+    /// `gtk::TreeListModel` and back a `Gtk.ColumnView`.
     pub struct EntryObject(ObjectSubclass<imp::EntryObject>);
 }
 
 impl EntryObject {
-    pub fn new(entry: ArchiveEntry) -> Self {
+    /// The row for `node`, with rows for everything inside it.
+    pub fn from_node(node: &TreeNode) -> Self {
         let obj: Self = glib::Object::new();
-        obj.imp().entry.replace(entry);
+        let imp = obj.imp();
+        imp.entry.replace(node.entry.clone());
+        imp.synthetic.set(node.synthetic);
+        imp.file_count.set(node.file_count);
+        if !node.children.is_empty() {
+            let store = gio::ListStore::new::<EntryObject>();
+            for child in &node.children {
+                store.append(&EntryObject::from_node(child));
+            }
+            imp.children.replace(Some(store));
+        }
         obj
     }
 
     pub fn entry(&self) -> std::cell::Ref<'_, ArchiveEntry> {
         self.imp().entry.borrow()
+    }
+
+    /// The rows inside this folder, for the tree model.
+    pub fn children(&self) -> Option<gio::ListStore> {
+        self.imp().children.borrow().clone()
     }
 }

@@ -851,6 +851,7 @@ impl SeptimaWindow {
         ));
         imp.locked_banner.set_revealed(locked);
         imp.archive_view.set_drag_locked(locked);
+        imp.archive_view.set_read_only(!listing.is_editable());
         self.set_archive_actions_enabled(true);
         // Dev/test hook: extract without the folder portal.
         if crate::config::PROFILE == "Devel" {

@@ -52,6 +52,21 @@ impl ArchiveListing {
             .min_by_key(|e| e.size)
     }
 
+    /// Whether 7-Zip can change this archive (rename or delete entries). It
+    /// only writes 7z, zip, tar and wim: RAR, ISO, CAB and the rest are
+    /// extract-only (`7zz` answers "E_NOTIMPL"), and a compressed tar is a
+    /// compressed stream, not an archive 7-Zip updates in place. An archive
+    /// whose type isn't known is left to `7zz`.
+    pub fn is_editable(&self) -> bool {
+        if crate::command::is_compressed_tar(&self.path) {
+            return false;
+        }
+        match self.format.as_deref() {
+            Some(f) => matches!(f.to_ascii_lowercase().as_str(), "7z" | "zip" | "tar" | "wim"),
+            None => true,
+        }
+    }
+
     /// Whether opening the files in this archive needs a password. An
     /// encrypted zip or RAR lists its names freely, so the listing succeeds
     /// without one and this is how the caller finds out.
@@ -228,6 +243,27 @@ Path = docs/plain.txt
 Size = 10
 Encrypted = -
 ";
+
+    fn listing_of(path: &str, format: Option<&str>) -> ArchiveListing {
+        ArchiveListing { path: path.into(), format: format.map(String::from), entries: Vec::new() }
+    }
+
+    #[test]
+    fn only_formats_7zip_can_write_are_editable() {
+        for yes in ["7z", "zip", "tar", "wim", "ZIP"] {
+            assert!(listing_of("a.x", Some(yes)).is_editable(), "{yes}");
+        }
+        for no in ["Rar", "Rar5", "Iso", "Cab", "Udf", "gzip"] {
+            assert!(!listing_of("a.x", Some(no)).is_editable(), "{no}");
+        }
+    }
+
+    #[test]
+    fn unknown_type_is_left_to_7zz_and_compressed_tars_are_read_only() {
+        assert!(listing_of("a.7z", None).is_editable());
+        assert!(!listing_of("a.tar.gz", Some("tar")).is_editable());
+        assert!(!listing_of("a.tgz", Some("tar")).is_editable());
+    }
 
     #[test]
     fn password_probe_is_the_smallest_encrypted_file() {

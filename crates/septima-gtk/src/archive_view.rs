@@ -1,4 +1,5 @@
 use std::cell::{Cell, RefCell};
+use std::collections::HashSet;
 
 use adw::subclass::prelude::*;
 use gtk::prelude::*;
@@ -15,14 +16,12 @@ type RenameCallback = Box<dyn Fn(String)>;
 type DragExtractCallback = Box<dyn Fn(Vec<String>) -> Option<Vec<std::path::PathBuf>>>;
 
 /// Don't offer a drag that would stall the UI staging gigabytes — past this,
-/// the Extract button is the right tool. Directory entries list a size of 0,
-/// so a huge selected *folder* can slip past; the cap is a guard rail, not an
-/// accounting system.
+/// the Extract button is the right tool. A folder counts for everything inside
+/// it; the cap is a guard rail, not an accounting system.
 const DRAG_EXTRACT_CAP_BYTES: u64 = 512 * 1024 * 1024;
 
 mod imp {
     use super::*;
-    use std::cell::OnceCell;
 
     #[derive(Default, CompositeTemplate)]
     #[template(resource = "/io/github/superuser_miguel/Septima/archive_view.ui")]
@@ -35,13 +34,15 @@ mod imp {
         pub rename_button: TemplateChild<gtk::Button>,
         #[template_child]
         pub delete_button: TemplateChild<gtk::Button>,
-        pub model: OnceCell<gio::ListStore>,
         pub on_delete: RefCell<Option<DeleteCallback>>,
         pub on_rename: RefCell<Option<RenameCallback>>,
         pub on_drag_extract: RefCell<Option<DragExtractCallback>>,
         /// Drag-out is off while the open archive is locked (encrypted, and
         /// its password wasn't given): nothing can be staged without it.
         pub drag_locked: Cell<bool>,
+        /// The open archive's format can't be changed (RAR, ISO, ...): rename
+        /// and delete stay off.
+        pub read_only: Cell<bool>,
     }
 
     #[glib::object_subclass]
@@ -78,18 +79,10 @@ mod imp {
             }
             self.column_view.add_controller(keys);
 
-            let model = gio::ListStore::new::<EntryObject>();
-            let selection = gtk::MultiSelection::new(Some(model.clone()));
-            selection.connect_selection_changed(glib::clone!(
-                #[weak(rename_to = imp)]
-                self,
-                move |selection, _, _| imp.update_selection_sensitivity(selection)
-            ));
-            self.column_view.set_model(Some(&selection));
-            self.model.set(model).unwrap();
-
+            // The model is built per archive in `load`: a tree of rows, not a
+            // flat list.
             let view = &*self.column_view;
-            view.append_column(&text_column(&gettext("Name"), true, |e| e.path.clone()));
+            view.append_column(&name_column());
             view.append_column(&text_column(&gettext("Size"), false, |e| glib::format_size(e.size).to_string()));
             view.append_column(&text_column(&gettext("Packed"), false, |e| {
                 e.packed_size.map(|s| glib::format_size(s).to_string()).unwrap_or_default()
@@ -134,10 +127,11 @@ mod imp {
 
     #[gtk::template_callbacks]
     impl SeptimaArchiveView {
-        fn update_selection_sensitivity(&self, selection: &gtk::MultiSelection) {
+        pub(super) fn update_selection_sensitivity(&self, selection: &gtk::MultiSelection) {
             let n = selection.selection().size();
-            self.delete_button.set_sensitive(n >= 1);
-            self.rename_button.set_sensitive(n == 1);
+            let editable = !self.read_only.get();
+            self.delete_button.set_sensitive(editable && n >= 1);
+            self.rename_button.set_sensitive(editable && n == 1);
         }
 
         #[template_callback]
@@ -188,10 +182,36 @@ impl SeptimaArchiveView {
             glib::format_size(listing.total_size()),
         ));
 
-        let model = imp.model.get().unwrap();
-        model.remove_all();
-        for entry in &listing.entries {
-            model.append(&EntryObject::new(entry.clone()));
+        // Folders come from the paths (7zz lists them late, or not at all), so
+        // build the tree and give GTK one level at a time.
+        let nodes = septima_engine::build_tree(&listing.entries);
+        let roots = gio::ListStore::new::<EntryObject>();
+        for node in &nodes {
+            roots.append(&EntryObject::from_node(node));
+        }
+        let tree = gtk::TreeListModel::new(roots, false, false, |item| {
+            item.downcast_ref::<EntryObject>()
+                .and_then(|row| row.children())
+                .map(|store| store.upcast::<gio::ListModel>())
+        });
+        let selection = gtk::MultiSelection::new(Some(tree.clone()));
+        let weak = self.downgrade();
+        selection.connect_selection_changed(move |selection, _, _| {
+            if let Some(view) = weak.upgrade() {
+                view.imp().update_selection_sensitivity(selection);
+            }
+        });
+        imp.column_view.set_model(Some(&selection));
+        imp.update_selection_sensitivity(&selection);
+
+        // One top-level folder is the usual shape (an archive of a project
+        // folder): open it so its contents show, as MacZip does.
+        if let [only] = nodes.as_slice() {
+            if only.entry.is_dir {
+                if let Some(row) = tree.row(0) {
+                    row.set_expanded(true);
+                }
+            }
         }
     }
 
@@ -200,29 +220,38 @@ impl SeptimaArchiveView {
         self.selected_entries().0
     }
 
-    /// Selected in-archive paths plus their total listed size (directory
-    /// entries list 0 — their children count only when selected themselves).
+    /// The selected in-archive paths plus their total size. A folder stands
+    /// for everything inside it, so paths inside another selected folder (or
+    /// repeated) are dropped, and the size counts each piece once.
     fn selected_entries(&self) -> (Vec<String>, u64) {
         let Some(selection) = self.imp().column_view.model().and_downcast::<gtk::MultiSelection>() else {
             return (Vec::new(), 0);
         };
         let bitset = selection.selection();
-        let mut total = 0u64;
-        let paths = (0..bitset.size())
+        let picked: Vec<(String, u64)> = (0..bitset.size())
             .filter_map(|i| selection.item(bitset.nth(i as u32)))
-            .filter_map(|obj| obj.downcast::<EntryObject>().ok())
+            .filter_map(|obj| obj.downcast::<gtk::TreeListRow>().ok())
+            .filter_map(|row| row.item().and_downcast::<EntryObject>())
             .map(|obj| {
                 let entry = obj.entry();
-                total += entry.size;
-                entry.path.clone()
+                (entry.path.clone(), entry.size)
             })
             .collect();
-        (paths, total)
+        let all: Vec<String> = picked.iter().map(|(path, _)| path.clone()).collect();
+        let kept = septima_engine::prune_nested(&all);
+        let kept_set: HashSet<&str> = kept.iter().map(String::as_str).collect();
+        let mut counted: HashSet<&str> = HashSet::new();
+        let total = picked
+            .iter()
+            .filter(|(path, _)| kept_set.contains(path.as_str()) && counted.insert(path.as_str()))
+            .map(|(_, size)| *size)
+            .sum();
+        (kept, total)
     }
 
     /// Delete the selection, as the Delete button does. Nothing when empty.
     pub fn request_delete(&self) {
-        if !self.selected_paths().is_empty() {
+        if !self.imp().read_only.get() && !self.selected_paths().is_empty() {
             self.imp().on_delete_clicked();
         }
     }
@@ -230,7 +259,7 @@ impl SeptimaArchiveView {
     /// Rename the selected entry, as the Rename button does. Only with exactly
     /// one entry selected — the button is insensitive otherwise.
     pub fn request_rename(&self) {
-        if self.selected_paths().len() == 1 {
+        if !self.imp().read_only.get() && self.selected_paths().len() == 1 {
             self.imp().on_rename_clicked();
         }
     }
@@ -247,6 +276,24 @@ impl SeptimaArchiveView {
         self.imp().on_rename.replace(Some(Box::new(f)));
     }
 
+    /// Turn rename and delete off for a format 7-Zip can only read (RAR, ISO,
+    /// ...), with a tooltip that says why; back on for one it can write.
+    pub fn set_read_only(&self, read_only: bool) {
+        let imp = self.imp();
+        imp.read_only.set(read_only);
+        let (delete_tip, rename_tip) = if read_only {
+            let why = gettext("This archive format is read-only");
+            (why.clone(), why)
+        } else {
+            (gettext("Delete Entries"), gettext("Rename Entry"))
+        };
+        imp.delete_button.set_tooltip_text(Some(&delete_tip));
+        imp.rename_button.set_tooltip_text(Some(&rename_tip));
+        if let Some(selection) = imp.column_view.model().and_downcast::<gtk::MultiSelection>() {
+            imp.update_selection_sensitivity(&selection);
+        }
+    }
+
     /// Turn drag-out off (or back on) while the open archive is locked.
     pub fn set_drag_locked(&self, locked: bool) {
         self.imp().drag_locked.set(locked);
@@ -261,6 +308,67 @@ impl SeptimaArchiveView {
     {
         self.imp().on_drag_extract.replace(Some(Box::new(f)));
     }
+}
+
+/// The entry behind a cell: the list items are tree rows wrapping them.
+fn entry_of(item: &gtk::ListItem) -> Option<EntryObject> {
+    item.item()
+        .and_downcast::<gtk::TreeListRow>()
+        .and_then(|row| row.item())
+        .and_downcast::<EntryObject>()
+}
+
+/// The Name column: an expander for folders, an icon, and the entry's own
+/// name (its last path component) rather than the whole path.
+fn name_column() -> gtk::ColumnViewColumn {
+    let factory = gtk::SignalListItemFactory::new();
+    factory.connect_setup(|_, item| {
+        let item = item.downcast_ref::<gtk::ListItem>().unwrap();
+        let icon = gtk::Image::new();
+        let label = gtk::Label::builder()
+            .xalign(0.0)
+            .ellipsize(pango::EllipsizeMode::End)
+            .build();
+        let content = gtk::Box::builder().spacing(6).build();
+        content.append(&icon);
+        content.append(&label);
+        let expander = gtk::TreeExpander::new();
+        expander.set_child(Some(&content));
+        item.set_child(Some(&expander));
+    });
+    factory.connect_bind(|_, item| {
+        let item = item.downcast_ref::<gtk::ListItem>().unwrap();
+        let Some(row) = item.item().and_downcast::<gtk::TreeListRow>() else {
+            return;
+        };
+        let Some(obj) = row.item().and_downcast::<EntryObject>() else {
+            return;
+        };
+        let expander = item.child().and_downcast::<gtk::TreeExpander>().unwrap();
+        expander.set_list_row(Some(&row));
+        let content = expander.child().and_downcast::<gtk::Box>().unwrap();
+        let icon = content.first_child().and_downcast::<gtk::Image>().unwrap();
+        let label = icon.next_sibling().and_downcast::<gtk::Label>().unwrap();
+        let entry = obj.entry();
+        label.set_label(septima_engine::name_of(&entry.path));
+        label.set_tooltip_text(Some(&entry.path));
+        icon.set_icon_name(Some(if entry.is_dir {
+            "folder-symbolic"
+        } else {
+            "text-x-generic-symbolic"
+        }));
+    });
+    factory.connect_unbind(|_, item| {
+        let item = item.downcast_ref::<gtk::ListItem>().unwrap();
+        if let Some(expander) = item.child().and_downcast::<gtk::TreeExpander>() {
+            expander.set_list_row(None);
+        }
+    });
+
+    let column = gtk::ColumnViewColumn::new(Some(&gettext("Name")), Some(factory));
+    column.set_expand(true);
+    column.set_resizable(true);
+    column
 }
 
 /// Build a text column whose cell text comes from `getter(&ArchiveEntry)`.
@@ -280,7 +388,7 @@ fn text_column(
     });
     factory.connect_bind(move |_, item| {
         let item = item.downcast_ref::<gtk::ListItem>().unwrap();
-        let obj = item.item().and_downcast::<EntryObject>().unwrap();
+        let Some(obj) = entry_of(item) else { return };
         let label = item.child().and_downcast::<gtk::Label>().unwrap();
         label.set_label(&getter(&obj.entry()));
     });
