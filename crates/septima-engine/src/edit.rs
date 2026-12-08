@@ -25,6 +25,60 @@ pub fn run_test(
     supervise(child, cancel, on_progress)
 }
 
+/// Check `password` against one encrypted `entry` of `archive` via `7zz t`,
+/// without extracting anything. `Ok(())` means the password opens that entry
+/// (its data decrypts and passes its CRC); a wrong one is
+/// [`EngineError::PasswordRequired`]. Pick `entry` with
+/// [`crate::ArchiveListing::password_probe`] so the check stays cheap.
+///
+/// Blocking — run it on a worker thread.
+pub fn check_password(
+    sevenzip: &Path,
+    archive: &Path,
+    entry: &str,
+    password: &str,
+) -> Result<(), EngineError> {
+    let mut cmd = check_password_command(sevenzip, archive, entry, password);
+    if crate::supervise::debug_enabled() {
+        eprintln!("[septima] check_password: {}", crate::compress::debug_argv(&cmd));
+    }
+    let output = cmd
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .output()
+        .map_err(EngineError::Spawn)?;
+
+    if output.status.success() {
+        return Ok(());
+    }
+
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    let needs_password = |s: &str| {
+        s.contains("Enter password") || s.contains("Wrong password") || s.contains("Data Error in encrypted")
+    };
+    if needs_password(&stdout) || needs_password(&stderr) {
+        return Err(EngineError::PasswordRequired);
+    }
+    Err(EngineError::SevenZip {
+        code: output.status.code(),
+        stderr: stderr.into_owned(),
+    })
+}
+
+/// `7zz t` of a single entry, not yet run (see [`check_password`]).
+pub(crate) fn check_password_command(
+    sevenzip: &Path,
+    archive: &Path,
+    entry: &str,
+    password: &str,
+) -> Command {
+    let mut cmd = Command::new(sevenzip);
+    cmd.arg("t").arg(format!("-p{password}")).arg("--").arg(archive).arg(entry);
+    cmd
+}
+
 /// Delete `entries` (files or folders — a folder removes its contents too)
 /// from `archive` via `7zz d`. A no-op if `entries` is empty.
 pub fn run_delete(

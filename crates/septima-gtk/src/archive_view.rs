@@ -1,4 +1,4 @@
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 
 use adw::subclass::prelude::*;
 use gtk::prelude::*;
@@ -39,6 +39,9 @@ mod imp {
         pub on_delete: RefCell<Option<DeleteCallback>>,
         pub on_rename: RefCell<Option<RenameCallback>>,
         pub on_drag_extract: RefCell<Option<DragExtractCallback>>,
+        /// Drag-out is off while the open archive is locked (encrypted, and
+        /// its password wasn't given): nothing can be staged without it.
+        pub drag_locked: Cell<bool>,
     }
 
     #[glib::object_subclass]
@@ -107,6 +110,9 @@ mod imp {
                 #[upgrade_or]
                 None,
                 move |_, _, _| {
+                    if imp.drag_locked.get() {
+                        return None;
+                    }
                     let (paths, total) = imp.obj().selected_entries();
                     if paths.is_empty() || total > DRAG_EXTRACT_CAP_BYTES {
                         return None;
@@ -239,6 +245,11 @@ impl SeptimaArchiveView {
     /// (single-entry) selection. Called with the entry's in-archive path.
     pub fn connect_rename_requested<F: Fn(String) + 'static>(&self, f: F) {
         self.imp().on_rename.replace(Some(Box::new(f)));
+    }
+
+    /// Turn drag-out off (or back on) while the open archive is locked.
+    pub fn set_drag_locked(&self, locked: bool) {
+        self.imp().drag_locked.set(locked);
     }
 
     /// Register the drag-out handler: given the selected in-archive paths, it

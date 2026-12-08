@@ -93,6 +93,14 @@ template $SeptimaWindow: Adw.ApplicationWindow {
       }
     }
 
+    [top]
+    Adw.Banner locked_banner {
+      title: _("This archive is password protected");
+      button-label: _("Unlock");
+      revealed: false;
+      button-clicked => $on_unlock_clicked() swapped;
+    }
+
     [bottom]
     Gtk.Revealer jobs_revealer {
       transition-type: slide_up;

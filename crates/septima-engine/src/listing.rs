@@ -41,6 +41,23 @@ impl ArchiveListing {
     pub fn total_size(&self) -> u64 {
         self.entries.iter().map(|e| e.size).sum()
     }
+
+    /// The smallest encrypted, non-empty file: the cheapest way to check a
+    /// password without extracting anything big. `None` when no file's data
+    /// is encrypted (an empty file has no encrypted data to test).
+    pub fn password_probe(&self) -> Option<&ArchiveEntry> {
+        self.entries
+            .iter()
+            .filter(|e| e.encrypted && !e.is_dir && e.size > 0)
+            .min_by_key(|e| e.size)
+    }
+
+    /// Whether opening the files in this archive needs a password. An
+    /// encrypted zip or RAR lists its names freely, so the listing succeeds
+    /// without one and this is how the caller finds out.
+    pub fn needs_password(&self) -> bool {
+        self.password_probe().is_some()
+    }
 }
 
 /// Parse the technical listing produced by `7z l -slt`.
@@ -184,6 +201,53 @@ mod tests {
         for no in ["a.7z", "b.zip", "c.tar", "d.zst", "e.br"] {
             assert!(!is_compressed_tar(Path::new(no)), "{no}");
         }
+    }
+
+    const LIST_ENCRYPTED: &str = "\
+Path = /tmp/a.rar
+Type = Rar5
+
+----------
+Path = docs
+Folder = +
+Attributes = D
+
+Path = docs/big.bin
+Size = 5000
+Encrypted = +
+
+Path = docs/note.txt
+Size = 40
+Encrypted = +
+
+Path = docs/empty.txt
+Size = 0
+Encrypted = +
+
+Path = docs/plain.txt
+Size = 10
+Encrypted = -
+";
+
+    #[test]
+    fn password_probe_is_the_smallest_encrypted_file() {
+        let l = parse_listing(LIST_ENCRYPTED);
+        assert!(l.needs_password());
+        assert_eq!(l.password_probe().map(|e| e.path.as_str()), Some("docs/note.txt"));
+    }
+
+    #[test]
+    fn unencrypted_archive_needs_no_password() {
+        assert!(!parse_listing(LIST_7Z).needs_password());
+        assert!(parse_listing(LIST_7Z).password_probe().is_none());
+    }
+
+    #[test]
+    fn empty_encrypted_files_alone_do_not_need_a_password() {
+        let l = parse_listing(
+            "----------\nPath = e.txt\nSize = 0\nEncrypted = +\n",
+        );
+        assert!(!l.needs_password());
     }
 
     #[test]

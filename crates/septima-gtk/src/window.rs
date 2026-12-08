@@ -83,6 +83,10 @@ mod imp {
         pub archive_view: TemplateChild<SeptimaArchiveView>,
         #[template_child]
         pub extract_button: TemplateChild<gtk::Button>,
+        /// Shown while the open archive is encrypted and its password was not
+        /// given: names only, no drag-out.
+        #[template_child]
+        pub locked_banner: TemplateChild<adw::Banner>,
         #[template_child]
         pub jobs_revealer: TemplateChild<gtk::Revealer>,
         #[template_child]
@@ -114,6 +118,11 @@ mod imp {
         #[template_callback]
         fn on_extract_clicked(&self) {
             self.obj().choose_destination_and_extract();
+        }
+
+        #[template_callback]
+        fn on_unlock_clicked(&self) {
+            self.obj().unlock_open_archive();
         }
 
         #[template_callback]
@@ -798,28 +807,13 @@ impl SeptimaWindow {
 
             match result {
                 Ok(Ok(listing)) => {
-                    let imp = window.imp();
-                    let archive_path = listing.path.clone();
-                    imp.archive_view.load(&listing);
-                    imp.stack.set_visible_child_name("archive");
-                    imp.extract_button.set_sensitive(true);
-                    imp.archive_path.replace(Some(archive_path.clone()));
-                    imp.archive_password.replace(password.clone());
-                    imp.archive_files.replace(
-                        listing.entries.iter().filter(|e| !e.is_dir).map(|e| e.path.clone()).collect(),
-                    );
-                    imp.window_title.set_title(&file_name(&archive_path));
-                    imp.window_title.set_subtitle(&format!(
-                        "{} · {}",
-                        n_files(listing.file_count()),
-                        glib::format_size(listing.total_size())
-                    ));
-                    window.set_archive_actions_enabled(true);
-                    // Dev/test hook: extract without the folder portal.
-                    if crate::config::PROFILE == "Devel" {
-                        if let Some(dir) = std::env::var_os("SEPTIMA_AUTO_EXTRACT") {
-                            window.start_extract(archive_path, PathBuf::from(dir), password, OverwriteMode::Overwrite, false, None);
-                        }
+                    // An encrypted zip or RAR lists its names without a
+                    // password, so ask for it here, before showing the
+                    // contents: drag-out, extraction and previews all need it.
+                    if password.is_none() && listing.needs_password() {
+                        window.prompt_unlock(listing, None);
+                    } else {
+                        window.show_listing(listing, password, false);
                     }
                 }
                 Ok(Err(EngineError::PasswordRequired)) => {
@@ -833,6 +827,104 @@ impl SeptimaWindow {
                 Err(_) => window.show_toast(&gettext("The listing task failed.")),
             }
         });
+    }
+
+    /// Show `listing` as the open archive. `password` is what opened it (kept
+    /// for extraction and drag-out); `locked` means it is encrypted and the
+    /// password wasn't given, so only the names are browsable.
+    fn show_listing(&self, listing: septima_engine::ArchiveListing, password: Option<String>, locked: bool) {
+        let imp = self.imp();
+        let archive_path = listing.path.clone();
+        imp.archive_view.load(&listing);
+        imp.stack.set_visible_child_name("archive");
+        imp.extract_button.set_sensitive(true);
+        imp.archive_path.replace(Some(archive_path.clone()));
+        imp.archive_password.replace(password.clone());
+        imp.archive_files.replace(
+            listing.entries.iter().filter(|e| !e.is_dir).map(|e| e.path.clone()).collect(),
+        );
+        imp.window_title.set_title(&file_name(&archive_path));
+        imp.window_title.set_subtitle(&format!(
+            "{} · {}",
+            n_files(listing.file_count()),
+            glib::format_size(listing.total_size())
+        ));
+        imp.locked_banner.set_revealed(locked);
+        imp.archive_view.set_drag_locked(locked);
+        self.set_archive_actions_enabled(true);
+        // Dev/test hook: extract without the folder portal.
+        if crate::config::PROFILE == "Devel" {
+            if let Some(dir) = std::env::var_os("SEPTIMA_AUTO_EXTRACT") {
+                self.start_extract(archive_path, PathBuf::from(dir), password, OverwriteMode::Overwrite, false, None);
+            }
+        }
+    }
+
+    /// The archive lists fine but its files are encrypted: ask for the
+    /// password before showing them. `note` explains a retry. Cancel opens the
+    /// archive locked, names only, with a banner offering to unlock it.
+    fn prompt_unlock(&self, listing: septima_engine::ArchiveListing, note: Option<String>) {
+        let mut body = gettext(
+            "This archive's files are encrypted. Enter the password to open them, or cancel to browse the file names only.",
+        );
+        if let Some(note) = note {
+            body = format!("{note}\n\n{body}");
+        }
+        let on_password = self.clone();
+        let on_cancel = self.clone();
+        let listing_for_password = listing.clone();
+        self.prompt_password_or_cancel(
+            &body,
+            move |pw| on_password.verify_unlock(listing_for_password.clone(), pw),
+            move || on_cancel.show_listing(listing.clone(), None, true),
+        );
+    }
+
+    /// Check `password` against the archive's smallest encrypted file (no real
+    /// extraction), then open it or ask again.
+    fn verify_unlock(&self, listing: septima_engine::ArchiveListing, password: String) {
+        let Some(probe) = listing.password_probe().map(|e| e.path.clone()) else {
+            self.show_listing(listing, Some(password), false);
+            return;
+        };
+        if password.is_empty() {
+            self.prompt_unlock(listing, Some(gettext("The password can't be empty.")));
+            return;
+        }
+        let window = self.clone();
+        let sevenzip = septima_engine::sevenzip_path();
+        let archive = listing.path.clone();
+        let task_password = password.clone();
+        glib::spawn_future_local(async move {
+            let result = gio::spawn_blocking(move || {
+                septima_engine::check_password(&sevenzip, &archive, &probe, &task_password)
+            })
+            .await;
+            match result {
+                Ok(Ok(())) => window.show_listing(listing, Some(password), false),
+                Ok(Err(EngineError::PasswordRequired)) => window.prompt_unlock(
+                    listing,
+                    Some(gettext("That password didn't work. Try again.")),
+                ),
+                Ok(Err(err)) => {
+                    window.show_error(&err.to_string());
+                    window.show_listing(listing, None, true);
+                }
+                Err(_) => {
+                    window.show_toast(&gettext("The password check failed."));
+                    window.show_listing(listing, None, true);
+                }
+            }
+        });
+    }
+
+    /// "Unlock" on the locked-archive banner: list the open archive again,
+    /// which asks for the password and opens the contents if it's right.
+    fn unlock_open_archive(&self) {
+        let Some(path) = self.imp().archive_path.borrow().clone() else {
+            return;
+        };
+        self.load_archive(path, None);
     }
 
     // --- Extract ------------------------------------------------------------
@@ -2004,6 +2096,8 @@ impl SeptimaWindow {
         imp.archive_path.replace(None);
         imp.archive_password.replace(None);
         imp.archive_files.replace(Vec::new());
+        imp.locked_banner.set_revealed(false);
+        imp.archive_view.set_drag_locked(false);
         imp.window_title.set_title("Septima");
         imp.window_title.set_subtitle("");
         self.set_archive_actions_enabled(false);
