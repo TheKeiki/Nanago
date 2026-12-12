@@ -16,6 +16,10 @@ type DeleteCallback = Box<dyn Fn(Vec<String>)>;
 type RenameCallback = Box<dyn Fn(String)>;
 type ExtractAllCallback = Box<dyn Fn()>;
 type UnlockCallback = Box<dyn Fn()>;
+type AddCallback = Box<dyn Fn()>;
+type ExtractSelectedCallback = Box<dyn Fn(Vec<String>)>;
+/// Junk paths to delete, and how many files that is.
+type CleanCallback = Box<dyn Fn(Vec<String>, usize)>;
 /// Given the selected in-archive paths, stage them as real files (extract to a
 /// scratch dir) and return those paths — or `None` to abort the drag.
 type DragExtractCallback = Box<dyn Fn(Vec<String>) -> Option<Vec<std::path::PathBuf>>>;
@@ -39,6 +43,17 @@ mod imp {
         pub column_view: TemplateChild<gtk::ColumnView>,
         #[template_child]
         pub delete_button: TemplateChild<gtk::Button>,
+        #[template_child]
+        pub add_button: TemplateChild<gtk::Button>,
+        #[template_child]
+        pub extract_selected_button: TemplateChild<gtk::Button>,
+        #[template_child]
+        pub clean_button: TemplateChild<gtk::Button>,
+        pub on_add: RefCell<Option<AddCallback>>,
+        pub on_extract_selected: RefCell<Option<ExtractSelectedCallback>>,
+        pub on_clean: RefCell<Option<CleanCallback>>,
+        /// What Clean would remove from the open archive.
+        pub junk: RefCell<septima_engine::JunkReport>,
         #[template_child]
         pub preview_toggle: TemplateChild<gtk::ToggleButton>,
         #[template_child]
@@ -160,6 +175,50 @@ mod imp {
             let n = selection.selection().size();
             let editable = !self.read_only.get();
             self.delete_button.set_sensitive(editable && n >= 1);
+            self.extract_selected_button.set_sensitive(n >= 1);
+            self.add_button.set_sensitive(editable);
+            let junk = self.junk.borrow().files;
+            self.clean_button.set_sensitive(editable && junk > 0);
+
+            let why = gettext("This archive format is read-only");
+            self.add_button.set_tooltip_text(Some(&if editable { gettext("Add Files to Archive") } else { why.clone() }));
+            self.clean_button.set_tooltip_text(Some(&if !editable {
+                why
+            } else if junk == 0 {
+                gettext("No junk files found")
+            } else {
+                gettextrs::ngettext("Remove {} junk file", "Remove {} junk files", junk as u32)
+                    .replacen("{}", &junk.to_string(), 1)
+            }));
+        }
+
+        #[template_callback]
+        fn on_add_clicked(&self) {
+            if let Some(cb) = self.on_add.borrow().as_ref() {
+                cb();
+            }
+        }
+
+        #[template_callback]
+        fn on_extract_selected_clicked(&self) {
+            let paths = self.obj().selected_paths();
+            if paths.is_empty() {
+                return;
+            }
+            if let Some(cb) = self.on_extract_selected.borrow().as_ref() {
+                cb(paths);
+            }
+        }
+
+        #[template_callback]
+        fn on_clean_clicked(&self) {
+            let report = self.junk.borrow().clone();
+            if report.paths.is_empty() {
+                return;
+            }
+            if let Some(cb) = self.on_clean.borrow().as_ref() {
+                cb(report.paths, report.files);
+            }
         }
 
         #[template_callback]
@@ -228,6 +287,7 @@ impl SeptimaArchiveView {
                 .and_then(|row| row.children())
                 .map(|store| store.upcast::<gio::ListModel>())
         });
+        imp.junk.replace(septima_engine::find_junk(&listing.entries));
         let selection = gtk::MultiSelection::new(Some(tree.clone()));
         let weak = self.downgrade();
         selection.connect_selection_changed(move |selection, _, _| {
@@ -343,6 +403,22 @@ impl SeptimaArchiveView {
     /// selection (one or more entries).
     pub fn connect_delete_requested<F: Fn(Vec<String>) + 'static>(&self, f: F) {
         self.imp().on_delete.replace(Some(Box::new(f)));
+    }
+
+    /// Register the handler run by the Add button.
+    pub fn connect_add_requested<F: Fn() + 'static>(&self, f: F) {
+        self.imp().on_add.replace(Some(Box::new(f)));
+    }
+
+    /// Register the handler run by the Extract button, with the selected paths.
+    pub fn connect_extract_selected_requested<F: Fn(Vec<String>) + 'static>(&self, f: F) {
+        self.imp().on_extract_selected.replace(Some(Box::new(f)));
+    }
+
+    /// Register the handler run by the Clean button: the junk paths to delete
+    /// and how many files that covers.
+    pub fn connect_clean_requested<F: Fn(Vec<String>, usize) + 'static>(&self, f: F) {
+        self.imp().on_clean.replace(Some(Box::new(f)));
     }
 
     /// Register the handler run by the Unlock button of the preview pane.

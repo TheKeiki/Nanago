@@ -59,6 +59,7 @@ template $SeptimaArchiveView: Adw.Bin {
       Gtk.Button add_button {
         tooltip-text: _("Add Files to Archive");
         sensitive: false;
+        clicked => $on_add_clicked() swapped;
 
         styles ["flat", "archive-toolbar-button"]
 
@@ -80,6 +81,7 @@ template $SeptimaArchiveView: Adw.Bin {
       Gtk.Button extract_selected_button {
         tooltip-text: _("Extract Selected Entries");
         sensitive: false;
+        clicked => $on_extract_selected_clicked() swapped;
 
         styles ["flat", "archive-toolbar-button"]
 
@@ -144,6 +146,7 @@ template $SeptimaArchiveView: Adw.Bin {
       Gtk.Button clean_button {
         tooltip-text: _("Remove Junk Files");
         sensitive: false;
+        clicked => $on_clean_clicked() swapped;
 
         styles ["flat", "archive-toolbar-button"]
 

@@ -228,6 +228,21 @@ mod imp {
                 obj,
                 move || obj.choose_destination_and_extract()
             ));
+            self.archive_view.connect_add_requested(glib::clone!(
+                #[weak]
+                obj,
+                move || obj.add_dialog()
+            ));
+            self.archive_view.connect_extract_selected_requested(glib::clone!(
+                #[weak]
+                obj,
+                move |paths| obj.extract_selected(paths)
+            ));
+            self.archive_view.connect_clean_requested(glib::clone!(
+                #[weak]
+                obj,
+                move |paths, files| obj.clean_junk(paths, files)
+            ));
             self.archive_view.connect_unlock_requested(glib::clone!(
                 #[weak]
                 obj,
@@ -965,6 +980,149 @@ impl SeptimaWindow {
         });
     }
 
+    /// Extract only the selected entries: ask for a folder, then run the job.
+    /// Files already there are kept; the extracted copy gets a new name.
+    fn extract_selected(&self, entries: Vec<String>) {
+        let Some(archive) = self.imp().archive_path.borrow().clone() else {
+            return;
+        };
+        let password = self.imp().archive_password.borrow().clone();
+        let dialog = gtk::FileDialog::builder().title(gettext("Extract To")).modal(true).build();
+        let window = self.clone();
+        dialog.select_folder(Some(self), gio::Cancellable::NONE, move |result| match result {
+            Ok(folder) => match folder.path() {
+                Some(dest) => window.start_extract_entries(
+                    archive.clone(),
+                    dest,
+                    password.clone(),
+                    OverwriteMode::RenameExtracted,
+                    false,
+                    None,
+                    entries.clone(),
+                ),
+                None => window.show_toast(&gettext("That folder can't be written to directly.")),
+            },
+            Err(err) => {
+                if !err.matches(gtk::DialogError::Dismissed) {
+                    window.show_toast(err.message());
+                }
+            }
+        });
+    }
+
+    /// Add button: ask whether to add files or a folder, then pick them.
+    fn add_dialog(&self) {
+        let dialog = adw::AlertDialog::new(
+            Some(&gettext("Add to Archive")),
+            Some(&gettext("What do you want to add? Items go to the top level of the archive.")),
+        );
+        dialog.add_response("cancel", &gettext("Cancel"));
+        dialog.add_response("folders", &gettext("Add Folders…"));
+        dialog.add_response("files", &gettext("Add Files…"));
+        dialog.set_response_appearance("files", adw::ResponseAppearance::Suggested);
+        dialog.set_default_response(Some("files"));
+        dialog.set_close_response("cancel");
+        let window = self.clone();
+        dialog.connect_response(None, move |_, response| {
+            let pick = gtk::FileDialog::builder().title(gettext("Add to Archive")).modal(true).build();
+            let done = {
+                let window = window.clone();
+                move |result: Result<gio::ListModel, glib::Error>| match result {
+                    Ok(model) => {
+                        let items: Vec<PathBuf> = (0..model.n_items())
+                            .filter_map(|i| model.item(i).and_downcast::<gio::File>())
+                            .filter_map(|f| f.path())
+                            .collect();
+                        window.add_items(items);
+                    }
+                    Err(err) => {
+                        if !err.matches(gtk::DialogError::Dismissed) {
+                            window.show_toast(err.message());
+                        }
+                    }
+                }
+            };
+            match response {
+                "files" => pick.open_multiple(Some(&window), gio::Cancellable::NONE, done),
+                "folders" => pick.select_multiple_folders(Some(&window), gio::Cancellable::NONE, done),
+                _ => {}
+            }
+        });
+        dialog.present(Some(self));
+    }
+
+    /// Add `items` from disk to the open archive, then reload it.
+    fn add_items(&self, items: Vec<PathBuf>) {
+        let Some(archive) = self.imp().archive_path.borrow().clone() else {
+            return;
+        };
+        // Adding an archive to itself would only fail halfway.
+        let items: Vec<PathBuf> = items.into_iter().filter(|p| *p != archive).collect();
+        if items.is_empty() {
+            return;
+        }
+        let password = self.imp().archive_password.borrow().clone();
+        self.run_add_job(archive, password, items);
+    }
+
+    fn run_add_job(&self, archive: PathBuf, password: Option<String>, items: Vec<PathBuf>) {
+        let window = self.clone();
+        self.show_toast(&gettext("Adding…"));
+        glib::spawn_future_local(async move {
+            let sevenzip = septima_engine::sevenzip_path();
+            let (archive_job, password_job, items_job) = (archive.clone(), password.clone(), items.clone());
+            let outcome = gio::spawn_blocking(move || {
+                septima_engine::run_append(&sevenzip, &archive_job, &items_job, password_job.as_deref())
+            })
+            .await;
+            match outcome {
+                Ok(Ok(())) => {
+                    window.show_toast(&n_added(items.len()));
+                    window.load_archive(archive, password);
+                }
+                Ok(Err(EngineError::PasswordRequired)) => {
+                    let retry = window.clone();
+                    window.prompt_password(
+                        &gettext("This archive is encrypted. Enter its password to make changes."),
+                        move |pw| {
+                            retry.imp().archive_password.replace(Some(pw.clone()));
+                            retry.run_add_job(archive.clone(), Some(pw), items.clone());
+                        },
+                    );
+                }
+                Ok(Err(err)) => window.show_error(&err.to_string()),
+                Err(_) => window.show_error(&gettext("The add task failed.")),
+            }
+        });
+    }
+
+    /// Clean button: confirm, then delete the junk paths found in the archive.
+    fn clean_junk(&self, paths: Vec<String>, files: usize) {
+        let Some(archive) = self.imp().archive_path.borrow().clone() else {
+            return;
+        };
+        let password = self.imp().archive_password.borrow().clone();
+        let body = gettextrs::ngettext(
+            "Remove {} leftover file from this archive? These are Mac and Windows extras: __MACOSX folders, .DS_Store, ._ files, Thumbs.db and desktop.ini.",
+            "Remove {} leftover files from this archive? These are Mac and Windows extras: __MACOSX folders, .DS_Store, ._ files, Thumbs.db and desktop.ini.",
+            files as u32,
+        )
+        .replacen("{}", &files.to_string(), 1);
+        let dialog = adw::AlertDialog::new(Some(&gettext("Clean Archive")), Some(&body));
+        dialog.add_response("cancel", &gettext("Cancel"));
+        dialog.add_response("clean", &gettext("Remove"));
+        dialog.set_response_appearance("clean", adw::ResponseAppearance::Destructive);
+        dialog.set_default_response(Some("cancel"));
+        dialog.set_close_response("cancel");
+        let window = self.clone();
+        dialog.connect_response(None, move |_, response| {
+            if response == "clean" {
+                window.run_delete_job(archive.clone(), password.clone(), paths.clone());
+            }
+        });
+        dialog.present(Some(self));
+    }
+
     /// Offer "delete the archive afterwards" before starting the extract job,
     /// and — only when files of the same name are already in `dest` — ask what
     /// should happen to them.
@@ -1023,6 +1181,21 @@ impl SeptimaWindow {
         delete_after: bool,
         batch: Option<Rc<RefCell<BatchRun>>>,
     ) {
+        self.start_extract_entries(archive, dest, password, overwrite, delete_after, batch, Vec::new());
+    }
+
+    /// Like [`start_extract`], but only `entries` (empty = everything).
+    #[allow(clippy::too_many_arguments)]
+    fn start_extract_entries(
+        &self,
+        archive: PathBuf,
+        dest: PathBuf,
+        password: Option<String>,
+        overwrite: OverwriteMode,
+        delete_after: bool,
+        batch: Option<Rc<RefCell<BatchRun>>>,
+        entries: Vec<String>,
+    ) {
         let name = file_name(&archive);
         let row = SeptimaProgressRow::new(&format!("{}: {name}", gettext("Extracting")));
         let imp = self.imp();
@@ -1040,7 +1213,7 @@ impl SeptimaWindow {
             dest_dir: dest.clone(),
             password,
             overwrite,
-            entries: Vec::new(),
+            entries: entries.clone(),
         };
 
         let ticket = self.submit_job(&row, 1, move || {
@@ -1123,13 +1296,14 @@ impl SeptimaWindow {
                                 let body = gettext("“{}” is encrypted. Enter its password to extract.")
                                     .replacen("{}", &file_name(&archive), 1);
                                 window.prompt_password(&body, move |pw| {
-                                    retry.start_extract(
+                                    retry.start_extract_entries(
                                         archive.clone(),
                                         dest.clone(),
                                         Some(pw),
                                         overwrite,
                                         delete_after,
                                         None,
+                                        entries.clone(),
                                     )
                                 });
                             }
@@ -2315,6 +2489,10 @@ fn n_files(n: usize) -> String {
 fn n_entries_body(n: usize) -> String {
     gettextrs::ngettext("Delete {} entry from this archive?", "Delete {} entries from this archive?", n as u32)
         .replacen("{}", &n.to_string(), 1)
+}
+
+fn n_added(n: usize) -> String {
+    gettextrs::ngettext("{} item added.", "{} items added.", n as u32).replacen("{}", &n.to_string(), 1)
 }
 
 fn n_deleted(n: usize) -> String {
