@@ -1,8 +1,48 @@
 # Changelog
 
-What changed in each release of Septima, newest first. The same notes, in
-shorter form, are in the app's About window and on the
-[releases page](https://github.com/superuser-miguel/septima/releases).
+What changed in each release of Nanago, newest first. Nanago is a fork of
+[Septima](https://github.com/superuser-miguel/septima) by Miguel Almanzar; the
+entries up to 0.7.0 are Septima's own history. The same notes, in shorter
+form, are in the app's About window.
+
+## 0.9.0 — 2026-12-12
+
+Archives with encrypted file names open without the password.
+
+- **Locked and empty instead of not opening** — a 7z whose file names are
+  encrypted can't be listed without its password. Cancelling the password
+  prompt used to leave the archive unopened; now it opens empty and locked,
+  with a banner and an *Unlock* button, like a RAR with encrypted files. Add,
+  extract, test, rename and delete stay off until it is unlocked.
+- **A wrong password says so** — when the file names are encrypted, a wrong
+  password now shows "That password didn't work" before asking again.
+
+## 0.8.0 — 2026-12-12
+
+First release of Nanago, a fork of Septima 0.7.0.
+
+- **New name and identity** — the app is Nanago, with ID
+  `io.github.TheKeiki.Nanago`, the `nanago` binary and `NANAGO_*` environment
+  variables. The About window credits Keiki and Miguel Almanzar (Septima),
+  and 7-Zip ZS.
+- **A new window** — a button bar (Open, New | Add, Extract, Extract All,
+  Delete, Clean | preview), a file list with a folder tree, a preview pane and
+  a status bar with archive size, file and folder counts and the selection.
+- **Preview** — text files up to 1 MB and images are shown from inside the
+  archive without extracting everything; encrypted archives show a locked
+  state with an *Unlock* button.
+- **Filename charset menu** — entry names are read as raw bytes and decoded
+  with the charset you pick, or autodetected (UTF-8, Shift-JIS, Windows-1252,
+  then Latin-1). Shift-JIS, EUC-JP, GBK, Big5, CP949, Cyrillic, Greek,
+  Turkish, Hebrew, Arabic, Baltic, Thai, Vietnamese and Western sets are
+  offered. Extracted files and dragged-out entries get readable names.
+- **Add, extract the selection, clean** — add files and folders to an
+  existing archive, extract only what is selected, and remove `__MACOSX`,
+  `.DS_Store`, `._` files, `Thumbs.db` and `desktop.ini`. Rename and delete
+  are off for read-only formats such as RAR.
+- **Languages** — *Language* in the menu switches between English and Spanish
+  (Mexico); the choice is saved and applied after a restart. Help text that
+  comes from the engine stays in English.
 
 ## 0.7.0 — 2026-11-24
 
