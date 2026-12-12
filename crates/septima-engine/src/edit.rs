@@ -1,4 +1,5 @@
-use std::path::Path;
+use std::ffi::OsString;
+use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
 use crate::error::EngineError;
@@ -172,6 +173,60 @@ pub(crate) fn rename_command(
     cmd.arg("--").arg(archive);
     for (old, new) in renames {
         cmd.arg(old).arg(new);
+    }
+    cmd
+}
+
+/// Add files or folders from disk to the root of an existing `archive` via
+/// `7zz a`. Each item is stored under its own name (not its full disk path);
+/// items from different folders are added one folder at a time.
+pub fn run_append(
+    sevenzip: &Path,
+    archive: &Path,
+    items: &[PathBuf],
+    password: Option<&str>,
+) -> Result<(), EngineError> {
+    // 7zz runs from each item's folder, so the archive path must not depend
+    // on the current directory.
+    let archive = if archive.is_absolute() {
+        archive.to_path_buf()
+    } else {
+        std::env::current_dir().map_err(EngineError::Spawn)?.join(archive)
+    };
+    let mut groups: Vec<(PathBuf, Vec<OsString>)> = Vec::new();
+    for item in items {
+        let Some(name) = item.file_name() else { continue };
+        let parent = match item.parent() {
+            Some(p) if !p.as_os_str().is_empty() => p.to_path_buf(),
+            _ => PathBuf::from("."),
+        };
+        match groups.iter_mut().find(|(p, _)| *p == parent) {
+            Some((_, names)) => names.push(name.to_owned()),
+            None => groups.push((parent, vec![name.to_owned()])),
+        }
+    }
+    for (parent, names) in groups {
+        run(append_command(sevenzip, &archive, &parent, &names, password))?;
+    }
+    Ok(())
+}
+
+/// `7zz a` from `parent`, not yet run (see [`run_append`]).
+pub(crate) fn append_command(
+    sevenzip: &Path,
+    archive: &Path,
+    parent: &Path,
+    names: &[OsString],
+    password: Option<&str>,
+) -> Command {
+    let mut cmd = Command::new(sevenzip);
+    cmd.current_dir(parent).arg("a");
+    if let Some(password) = password {
+        cmd.arg(format!("-p{password}"));
+    }
+    cmd.arg("--").arg(archive);
+    for name in names {
+        cmd.arg(name);
     }
     cmd
 }

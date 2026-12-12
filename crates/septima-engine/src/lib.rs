@@ -18,6 +18,7 @@ mod error;
 mod extract;
 mod gpg;
 mod hash;
+mod junk;
 mod listing;
 mod manifest;
 mod measure;
@@ -29,7 +30,8 @@ mod tree;
 pub use capabilities::{filters, formats, stream_extension, Codec, Filter, Format};
 pub use command::{list_archive, sevenzip_banner, sevenzip_path};
 pub use compress::{estimate_add_memory, run_add, run_tar_and_compress, CompressionRequest};
-pub use edit::{check_password, run_delete, run_rename, run_test};
+pub use edit::{check_password, run_append, run_delete, run_rename, run_test};
+pub use junk::{find_junk, JunkReport};
 pub use hash::{hash_algorithms, hash_file, hash_file_progress, write_checksum_file, Digest, HashAlgo};
 pub use error::EngineError;
 pub use extract::{
