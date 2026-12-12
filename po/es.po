@@ -1263,3 +1263,18 @@ msgstr "Renombrar y eliminar se desactivan en los formatos de solo lectura, como
 msgid "Interface in English and Spanish."
 msgstr "Interfaz en inglés y español."
 
+#: crates/septima-gtk/src/window.rs
+msgid "The file names are encrypted. Unlock the archive to see them."
+msgstr "Los nombres de los archivos están cifrados. Desbloquea el archivo comprimido para verlos."
+#: data/io.github.TheKeiki.Nanago.metainfo.xml.in.in
+msgid "Archives with encrypted file names can be opened without the password."
+msgstr "Los archivos comprimidos con nombres cifrados se pueden abrir sin la contraseña."
+
+#: data/io.github.TheKeiki.Nanago.metainfo.xml.in.in
+msgid "If you cancel the password prompt of a 7z whose file names are encrypted, the archive now opens empty and locked, with an Unlock button, instead of not opening at all."
+msgstr "Si cancelas la solicitud de contraseña de un 7z con los nombres de archivo cifrados, el archivo comprimido ahora se abre vacío y bloqueado, con un botón Desbloquear, en lugar de no abrirse."
+
+#: data/io.github.TheKeiki.Nanago.metainfo.xml.in.in
+msgid "A wrong password now says so when the file names are encrypted."
+msgstr "Una contraseña incorrecta ahora se indica cuando los nombres de archivo están cifrados."
+

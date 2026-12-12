@@ -835,10 +835,20 @@ impl SeptimaWindow {
                     }
                 }
                 Ok(Err(EngineError::PasswordRequired)) => {
+                    // The file names themselves are encrypted, so there is
+                    // nothing to list without the password. Cancel opens the
+                    // archive empty and locked, with a banner to unlock it.
+                    let mut body = gettext("This archive is encrypted. Enter its password to open it.");
+                    if password.is_some() {
+                        body = format!("{}\n\n{body}", gettext("That password didn't work. Try again."));
+                    }
                     let retry = window.clone();
-                    window.prompt_password(
-                        &gettext("This archive is encrypted. Enter its password to open it."),
-                        move |pw| retry.load_archive(path.clone(), Some(pw)),
+                    let retry_path = path.clone();
+                    let cancelled = window.clone();
+                    window.prompt_password_or_cancel(
+                        &body,
+                        move |pw| retry.load_archive(retry_path.clone(), Some(pw)),
+                        move || cancelled.show_names_locked(path.clone()),
                     );
                 }
                 Ok(Err(err)) => window.show_error(&err.to_string()),
@@ -867,6 +877,7 @@ impl SeptimaWindow {
             n_files(listing.file_count()),
             glib::format_size(listing.total_size())
         ));
+        imp.locked_banner.set_title(&gettext("This archive is password protected"));
         imp.locked_banner.set_revealed(locked);
         imp.archive_view.set_drag_locked(locked);
         imp.archive_view.set_read_only(!listing.is_editable());
@@ -882,6 +893,23 @@ impl SeptimaWindow {
         if crate::config::PROFILE == "Devel" {
             if let Some(dir) = std::env::var_os("NANAGO_AUTO_EXTRACT") {
                 self.start_extract(archive_path, PathBuf::from(dir), password, OverwriteMode::Overwrite, false, None);
+            }
+        }
+    }
+
+    /// An archive whose file names are encrypted, opened without the
+    /// password: show it empty and locked, with the banner's Unlock button.
+    fn show_names_locked(&self, path: PathBuf) {
+        let listing = septima_engine::ArchiveListing { path, ..Default::default() };
+        self.show_listing(listing, None, true);
+        let imp = self.imp();
+        imp.locked_banner
+            .set_title(&gettext("The file names are encrypted. Unlock the archive to see them."));
+        // Nothing is listed, so there is nothing to add to, extract or edit.
+        imp.archive_view.set_read_only(true);
+        for name in ["extract", "test-archive", "rename-entry", "delete-entries"] {
+            if let Some(action) = self.lookup_action(name).and_downcast::<gio::SimpleAction>() {
+                action.set_enabled(false);
             }
         }
     }

@@ -1259,3 +1259,18 @@ msgstr ""
 msgid "Interface in English and Spanish."
 msgstr ""
 
+#: crates/septima-gtk/src/window.rs
+msgid "The file names are encrypted. Unlock the archive to see them."
+msgstr ""
+#: data/io.github.TheKeiki.Nanago.metainfo.xml.in.in
+msgid "Archives with encrypted file names can be opened without the password."
+msgstr ""
+
+#: data/io.github.TheKeiki.Nanago.metainfo.xml.in.in
+msgid "If you cancel the password prompt of a 7z whose file names are encrypted, the archive now opens empty and locked, with an Unlock button, instead of not opening at all."
+msgstr ""
+
+#: data/io.github.TheKeiki.Nanago.metainfo.xml.in.in
+msgid "A wrong password now says so when the file names are encrypted."
+msgstr ""
+

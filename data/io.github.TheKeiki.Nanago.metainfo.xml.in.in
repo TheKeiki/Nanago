@@ -26,6 +26,15 @@
   </developer>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.9.0" date="2026-12-12">
+      <description>
+        <p>Archives with encrypted file names can be opened without the password.</p>
+        <ul>
+          <li>If you cancel the password prompt of a 7z whose file names are encrypted, the archive now opens empty and locked, with an Unlock button, instead of not opening at all.</li>
+          <li>A wrong password now says so when the file names are encrypted.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.8.0" date="2026-12-12">
       <description>
         <p>First release of Nanago, a fork of Septima 0.7.0.</p>
