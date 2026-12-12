@@ -44,7 +44,7 @@ pub use manifest::{
 };
 pub use measure::{measure_selection, Selection};
 pub use progress::ExtractProgress;
-pub use tree::{build_tree, name_of, prune_nested, TreeNode};
+pub use tree::{build_tree, count_folders, name_of, prune_nested, TreeNode};
 
 /// The `7zz` binary this engine drives by default (resolved via `PATH`).
 pub const SEVENZIP_BIN: &str = "7zz";

@@ -55,6 +55,12 @@ impl EntryObject {
         self.imp().entry.borrow()
     }
 
+    /// Files inside this folder, at any depth (0 for a file).
+    #[allow(dead_code)]
+    pub fn file_count(&self) -> usize {
+        self.imp().file_count.get()
+    }
+
     /// The rows inside this folder, for the tree model.
     pub fn children(&self) -> Option<gio::ListStore> {
         self.imp().children.borrow().clone()

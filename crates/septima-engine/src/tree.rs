@@ -164,6 +164,14 @@ pub fn prune_nested(paths: &[String]) -> Vec<String> {
         .collect()
 }
 
+/// Folders in the tree, at any depth (synthetic ones included).
+pub fn count_folders(nodes: &[TreeNode]) -> usize {
+    nodes
+        .iter()
+        .map(|n| usize::from(n.entry.is_dir) + count_folders(&n.children))
+        .sum()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -281,5 +289,13 @@ mod tests {
     fn prune_drops_repeats_and_keeps_order() {
         let sel: Vec<String> = ["z", "y", "z"].iter().map(|s| s.to_string()).collect();
         assert_eq!(prune_nested(&sel), ["z", "y"]);
+    }
+
+    #[test]
+    fn counts_folders_at_every_depth() {
+        let entries = vec![file("a/b/c.txt", 4), file("a/d.txt", 2), file("e.txt", 1)];
+        let nodes = build_tree(&entries);
+        assert_eq!(count_folders(&nodes), 2);
+        assert_eq!(count_folders(&[]), 0);
     }
 }
