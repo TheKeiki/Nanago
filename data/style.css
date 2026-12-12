@@ -5,3 +5,9 @@
  * ADW_DEBUG_COLOR_SCHEME=prefer-dark. Empty for now (A2 scaffolding); this file
  * exists to prove the .blp -> gresource -> CssProvider pipeline end to end.
  */
+
+/* Toolbar buttons of the archive view: icon above its text. */
+.archive-toolbar-button {
+  padding: 6px 12px;
+  min-width: 56px;
+}

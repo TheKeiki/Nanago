@@ -1,5 +1,7 @@
 use std::cell::{Cell, RefCell};
 use std::collections::HashSet;
+use std::path::PathBuf;
+use std::time::Duration;
 
 use adw::subclass::prelude::*;
 use gtk::prelude::*;
@@ -8,9 +10,12 @@ use gtk::{gdk, gio, glib, pango, CompositeTemplate, TemplateChild};
 use septima_engine::{ArchiveEntry, ArchiveListing};
 
 use crate::entry_object::EntryObject;
+use crate::preview;
 
 type DeleteCallback = Box<dyn Fn(Vec<String>)>;
 type RenameCallback = Box<dyn Fn(String)>;
+type ExtractAllCallback = Box<dyn Fn()>;
+type UnlockCallback = Box<dyn Fn()>;
 /// Given the selected in-archive paths, stage them as real files (extract to a
 /// scratch dir) and return those paths — or `None` to abort the drag.
 type DragExtractCallback = Box<dyn Fn(Vec<String>) -> Option<Vec<std::path::PathBuf>>>;
@@ -27,15 +32,36 @@ mod imp {
     #[template(resource = "/io/github/superuser_miguel/Septima/archive_view.ui")]
     pub struct SeptimaArchiveView {
         #[template_child]
-        pub summary_label: TemplateChild<gtk::Label>,
+        pub status_label: TemplateChild<gtk::Label>,
+        #[template_child]
+        pub selection_label: TemplateChild<gtk::Label>,
         #[template_child]
         pub column_view: TemplateChild<gtk::ColumnView>,
         #[template_child]
-        pub rename_button: TemplateChild<gtk::Button>,
-        #[template_child]
         pub delete_button: TemplateChild<gtk::Button>,
+        #[template_child]
+        pub preview_toggle: TemplateChild<gtk::ToggleButton>,
+        #[template_child]
+        pub preview_stack: TemplateChild<gtk::Stack>,
+        #[template_child]
+        pub empty_page: TemplateChild<adw::StatusPage>,
+        #[template_child]
+        pub info_page: TemplateChild<adw::StatusPage>,
+        #[template_child]
+        pub preview_text: TemplateChild<gtk::TextView>,
+        #[template_child]
+        pub preview_picture: TemplateChild<gtk::Picture>,
+        pub on_unlock: RefCell<Option<UnlockCallback>>,
+        /// Bumped on every selection change; a preview result that comes back
+        /// for an older number is stale and dropped.
+        pub preview_gen: Cell<u64>,
+        pub preview_cancel: RefCell<Option<septima_engine::CancelToken>>,
+        pub preview_dir: RefCell<Option<PathBuf>>,
+        /// The open archive and the password it was opened with.
+        pub preview_source: RefCell<Option<(PathBuf, Option<String>)>>,
         pub on_delete: RefCell<Option<DeleteCallback>>,
         pub on_rename: RefCell<Option<RenameCallback>>,
+        pub on_extract_all: RefCell<Option<ExtractAllCallback>>,
         pub on_drag_extract: RefCell<Option<DragExtractCallback>>,
         /// Drag-out is off while the open archive is locked (encrypted, and
         /// its password wasn't given): nothing can be staged without it.
@@ -64,6 +90,9 @@ mod imp {
     impl ObjectImpl for SeptimaArchiveView {
         fn constructed(&self) {
             self.parent_constructed();
+
+            // Leftovers of a previous run are disposable.
+            let _ = std::fs::remove_dir_all(preview::base_dir());
 
             // Delete and F2 act on the list only while it has focus, so the
             // same keys keep working in text fields (see about::Scope).
@@ -131,7 +160,25 @@ mod imp {
             let n = selection.selection().size();
             let editable = !self.read_only.get();
             self.delete_button.set_sensitive(editable && n >= 1);
-            self.rename_button.set_sensitive(editable && n == 1);
+        }
+
+        #[template_callback]
+        fn on_preview_toggled(&self) {
+            self.obj().schedule_preview();
+        }
+
+        #[template_callback]
+        fn on_preview_unlock_clicked(&self) {
+            if let Some(cb) = self.on_unlock.borrow().as_ref() {
+                cb();
+            }
+        }
+
+        #[template_callback]
+        pub(super) fn on_extract_all_clicked(&self) {
+            if let Some(cb) = self.on_extract_all.borrow().as_ref() {
+                cb();
+            }
         }
 
         #[template_callback]
@@ -169,19 +216,6 @@ impl SeptimaArchiveView {
     /// Replace the displayed contents with `listing`.
     pub fn load(&self, listing: &ArchiveListing) {
         let imp = self.imp();
-        let name = listing
-            .path
-            .file_name()
-            .map(|n| n.to_string_lossy().into_owned())
-            .unwrap_or_default();
-        let fmt = listing.format.as_deref().unwrap_or("archive");
-        // e.g. "sample.7z — 3 files · 4.0 kB (7z)"
-        imp.summary_label.set_label(&format!(
-            "{name} — {} · {} ({fmt})",
-            ngettext_files(listing.file_count()),
-            glib::format_size(listing.total_size()),
-        ));
-
         // Folders come from the paths (7zz lists them late, or not at all), so
         // build the tree and give GTK one level at a time.
         let nodes = septima_engine::build_tree(&listing.entries);
@@ -199,10 +233,15 @@ impl SeptimaArchiveView {
         selection.connect_selection_changed(move |selection, _, _| {
             if let Some(view) = weak.upgrade() {
                 view.imp().update_selection_sensitivity(selection);
+                view.refresh_selection_status();
+                view.schedule_preview();
             }
         });
         imp.column_view.set_model(Some(&selection));
         imp.update_selection_sensitivity(&selection);
+        imp.status_label.set_label(&status_text(listing, septima_engine::count_folders(&nodes)));
+        self.refresh_selection_status();
+        self.schedule_preview();
 
         // One top-level folder is the usual shape (an archive of a project
         // folder): open it so its contents show, as MacZip does.
@@ -220,33 +259,69 @@ impl SeptimaArchiveView {
         self.selected_entries().0
     }
 
+    /// The selected rows' entries, in list order.
+    fn selected_objects(&self) -> Vec<EntryObject> {
+        let Some(selection) = self.imp().column_view.model().and_downcast::<gtk::MultiSelection>() else {
+            return Vec::new();
+        };
+        let bitset = selection.selection();
+        (0..bitset.size())
+            .filter_map(|i| selection.item(bitset.nth(i as u32)))
+            .filter_map(|obj| obj.downcast::<gtk::TreeListRow>().ok())
+            .filter_map(|row| row.item().and_downcast::<EntryObject>())
+            .collect()
+    }
+
+    /// Every selected row as (path, size, files inside).
+    fn selected_rows(&self) -> Vec<(String, u64, usize)> {
+        self.selected_objects()
+            .into_iter()
+            .map(|obj| {
+                let entry = obj.entry();
+                let files = if entry.is_dir { obj.file_count() } else { 1 };
+                (entry.path.clone(), entry.size, files)
+            })
+            .collect()
+    }
+
+    /// The selection without rows inside another selected folder or repeated:
+    /// (path, size, files) for each, so totals count every piece once.
+    fn selected_unique(&self) -> Vec<(String, u64, usize)> {
+        let picked = self.selected_rows();
+        let all: Vec<String> = picked.iter().map(|(path, _, _)| path.clone()).collect();
+        let kept = septima_engine::prune_nested(&all);
+        let kept_set: HashSet<&str> = kept.iter().map(String::as_str).collect();
+        let mut counted: HashSet<String> = HashSet::new();
+        picked
+            .into_iter()
+            .filter(|(path, _, _)| kept_set.contains(path.as_str()) && counted.insert(path.clone()))
+            .collect()
+    }
+
     /// The selected in-archive paths plus their total size. A folder stands
     /// for everything inside it, so paths inside another selected folder (or
     /// repeated) are dropped, and the size counts each piece once.
     fn selected_entries(&self) -> (Vec<String>, u64) {
-        let Some(selection) = self.imp().column_view.model().and_downcast::<gtk::MultiSelection>() else {
-            return (Vec::new(), 0);
-        };
-        let bitset = selection.selection();
-        let picked: Vec<(String, u64)> = (0..bitset.size())
-            .filter_map(|i| selection.item(bitset.nth(i as u32)))
-            .filter_map(|obj| obj.downcast::<gtk::TreeListRow>().ok())
-            .filter_map(|row| row.item().and_downcast::<EntryObject>())
-            .map(|obj| {
-                let entry = obj.entry();
-                (entry.path.clone(), entry.size)
-            })
-            .collect();
-        let all: Vec<String> = picked.iter().map(|(path, _)| path.clone()).collect();
-        let kept = septima_engine::prune_nested(&all);
-        let kept_set: HashSet<&str> = kept.iter().map(String::as_str).collect();
-        let mut counted: HashSet<&str> = HashSet::new();
-        let total = picked
-            .iter()
-            .filter(|(path, _)| kept_set.contains(path.as_str()) && counted.insert(path.as_str()))
-            .map(|(_, size)| *size)
-            .sum();
-        (kept, total)
+        let unique = self.selected_unique();
+        let total = unique.iter().map(|(_, size, _)| *size).sum();
+        (unique.into_iter().map(|(path, _, _)| path).collect(), total)
+    }
+
+    /// Status bar, right side: how much is selected ("Selected 3 files (1.2 MB)").
+    fn refresh_selection_status(&self) {
+        let unique = self.selected_unique();
+        let label = &self.imp().selection_label;
+        if unique.is_empty() {
+            label.set_label("");
+            return;
+        }
+        let size: u64 = unique.iter().map(|(_, size, _)| *size).sum();
+        let files: usize = unique.iter().map(|(_, _, files)| *files).sum();
+        label.set_label(
+            &gettext("Selected {} ({})")
+                .replacen("{}", &ngettext_files(files), 1)
+                .replacen("{}", &glib::format_size(size), 1),
+        );
     }
 
     /// Delete the selection, as the Delete button does. Nothing when empty.
@@ -270,6 +345,180 @@ impl SeptimaArchiveView {
         self.imp().on_delete.replace(Some(Box::new(f)));
     }
 
+    /// Register the handler run by the Unlock button of the preview pane.
+    pub fn connect_unlock_requested<F: Fn() + 'static>(&self, f: F) {
+        self.imp().on_unlock.replace(Some(Box::new(f)));
+    }
+
+    /// Tell the preview which archive is open (and its password), or `None`
+    /// when it was closed. Also resets the pane.
+    pub fn set_preview_source(&self, archive: Option<PathBuf>, password: Option<String>) {
+        self.imp().preview_source.replace(archive.map(|path| (path, password)));
+        self.schedule_preview();
+    }
+
+    /// Stop whatever preview is running or shown and delete its scratch files.
+    fn clear_preview(&self) {
+        let imp = self.imp();
+        if let Some(token) = imp.preview_cancel.take() {
+            token.store(true, std::sync::atomic::Ordering::SeqCst);
+        }
+        if let Some(dir) = imp.preview_dir.take() {
+            let _ = gio::spawn_blocking(move || std::fs::remove_dir_all(dir));
+        }
+        imp.preview_picture.set_paintable(None::<&gdk::Paintable>);
+        imp.preview_text.buffer().set_text("");
+    }
+
+    fn show_message(&self, title: &str, description: &str) {
+        let imp = self.imp();
+        imp.empty_page.set_title(title);
+        imp.empty_page.set_description(Some(description));
+        imp.preview_stack.set_visible_child_name("empty");
+    }
+
+    /// React to a new selection: debounce, extract and show one entry.
+    fn schedule_preview(&self) {
+        let imp = self.imp();
+        let generation = imp.preview_gen.get() + 1;
+        imp.preview_gen.set(generation);
+        self.clear_preview();
+        if !imp.preview_toggle.is_active() {
+            return;
+        }
+        let picked = self.selected_objects();
+        match picked.as_slice() {
+            [] => self.show_message(&gettext("Preview"), &gettext("Select a file to preview it here.")),
+            [one] => self.preview_one(one, generation),
+            many => {
+                let n = many.len();
+                let text = gettextrs::ngettext("{} entry selected", "{} entries selected", n as u32)
+                    .replacen("{}", &n.to_string(), 1);
+                self.show_message(&gettext("Preview"), &text);
+            }
+        }
+    }
+
+    fn preview_one(&self, obj: &EntryObject, generation: u64) {
+        let imp = self.imp();
+        let entry = obj.entry().clone();
+        if entry.is_dir {
+            self.show_info(&entry, Some(obj.file_count()), None);
+            return;
+        }
+        if imp.drag_locked.get() && entry.encrypted {
+            imp.preview_stack.set_visible_child_name("locked");
+            return;
+        }
+        let kind = preview::classify(&entry);
+        let source = imp.preview_source.borrow().clone();
+        let Some((archive, password)) = source.filter(|_| kind != preview::Kind::None) else {
+            self.show_info(&entry, None, None);
+            return;
+        };
+        // Arrow-keying through the list shouldn't extract every row it passes.
+        let weak = self.downgrade();
+        glib::timeout_add_local_once(Duration::from_millis(250), move || {
+            if let Some(view) = weak.upgrade() {
+                if view.imp().preview_gen.get() == generation {
+                    view.start_preview(generation, entry, kind, archive, password);
+                }
+            }
+        });
+    }
+
+    fn start_preview(
+        &self,
+        generation: u64,
+        entry: ArchiveEntry,
+        kind: preview::Kind,
+        archive: PathBuf,
+        password: Option<String>,
+    ) {
+        let imp = self.imp();
+        imp.preview_stack.set_visible_child_name("loading");
+        let token = septima_engine::new_cancel_token();
+        imp.preview_cancel.replace(Some(token.clone()));
+        let dir = preview::base_dir().join(format!("p-{generation}-{}", glib::monotonic_time()));
+        imp.preview_dir.replace(Some(dir.clone()));
+        let weak = self.downgrade();
+        glib::spawn_future_local(async move {
+            let job = entry.clone();
+            let result =
+                gio::spawn_blocking(move || preview::load(&archive, password, &job, kind, &dir, &token)).await;
+            let Some(view) = weak.upgrade() else { return };
+            if view.imp().preview_gen.get() != generation {
+                return;
+            }
+            match result {
+                Ok(data) => view.apply_preview(&entry, data),
+                Err(_) => view.show_info(&entry, None, Some(gettext("The preview task failed."))),
+            }
+        });
+    }
+
+    fn apply_preview(&self, entry: &ArchiveEntry, data: preview::Data) {
+        let imp = self.imp();
+        match data {
+            preview::Data::Text { mut text, truncated } => {
+                if truncated {
+                    text.push_str(&format!("\n\n… {}", gettext("(preview truncated at 1 MB)")));
+                }
+                imp.preview_text.buffer().set_text(&text);
+                imp.preview_stack.set_visible_child_name("text");
+            }
+            preview::Data::Image(path) => match gdk::Texture::from_filename(&path) {
+                Ok(texture) => {
+                    imp.preview_picture.set_paintable(Some(&texture));
+                    imp.preview_stack.set_visible_child_name("image");
+                }
+                Err(_) => self.show_info(entry, None, Some(gettext("This image couldn't be decoded."))),
+            },
+            preview::Data::NoPreview => self.show_info(entry, None, None),
+            preview::Data::Failed(msg) => self.show_info(entry, None, Some(msg)),
+        }
+    }
+
+    /// The info card: name, sizes, date, method, CRC — or what's inside a
+    /// folder. `note` goes on top (why there is no preview).
+    fn show_info(&self, entry: &ArchiveEntry, folder_files: Option<usize>, note: Option<String>) {
+        let imp = self.imp();
+        let page = &imp.info_page;
+        page.set_title(septima_engine::name_of(&entry.path));
+        page.set_icon_name(Some(if entry.is_dir { "folder-symbolic" } else { "text-x-generic-symbolic" }));
+        let mut lines: Vec<String> = Vec::new();
+        if let Some(note) = note {
+            lines.push(note);
+        }
+        if let Some(files) = folder_files {
+            lines.push(ngettext_files(files));
+        }
+        let size = glib::format_size(entry.size);
+        lines.push(format!("{}: {size}", gettext("Size")));
+        if let Some(packed) = entry.packed_size.filter(|_| !entry.is_dir) {
+            lines.push(format!("{}: {}", gettext("Packed"), glib::format_size(packed)));
+        }
+        if !entry.is_dir {
+            let when = short_time(entry);
+            if !when.is_empty() {
+                lines.push(format!("{}: {when}", gettext("Modified")));
+            }
+            if let Some(method) = &entry.method {
+                lines.push(format!("{}: {method}", gettext("Method")));
+            }
+            if let Some(crc) = &entry.crc {
+                lines.push(format!("{}: {crc}", gettext("CRC")));
+            }
+        }
+        page.set_description(Some(&glib::markup_escape_text(&lines.join("\n"))));
+        imp.preview_stack.set_visible_child_name("info");
+    }
+
+    /// Register the handler run when the user asks to extract everything.
+    pub fn connect_extract_all_requested<F: Fn() + 'static>(&self, f: F) {
+        self.imp().on_extract_all.replace(Some(Box::new(f)));
+    }
+
     /// Register the handler run when the user asks to rename the current
     /// (single-entry) selection. Called with the entry's in-archive path.
     pub fn connect_rename_requested<F: Fn(String) + 'static>(&self, f: F) {
@@ -281,14 +530,12 @@ impl SeptimaArchiveView {
     pub fn set_read_only(&self, read_only: bool) {
         let imp = self.imp();
         imp.read_only.set(read_only);
-        let (delete_tip, rename_tip) = if read_only {
-            let why = gettext("This archive format is read-only");
-            (why.clone(), why)
+        let delete_tip = if read_only {
+            gettext("This archive format is read-only")
         } else {
-            (gettext("Delete Entries"), gettext("Rename Entry"))
+            gettext("Delete Entries")
         };
         imp.delete_button.set_tooltip_text(Some(&delete_tip));
-        imp.rename_button.set_tooltip_text(Some(&rename_tip));
         if let Some(selection) = imp.column_view.model().and_downcast::<gtk::MultiSelection>() {
             imp.update_selection_sensitivity(&selection);
         }
@@ -414,4 +661,22 @@ fn gettext(s: &str) -> String {
 fn ngettext_files(n: usize) -> String {
     let template = gettextrs::ngettext("{} file", "{} files", n as u32);
     template.replacen("{}", &n.to_string(), 1)
+}
+
+fn ngettext_folders(n: usize) -> String {
+    let template = gettextrs::ngettext("{} folder", "{} folders", n as u32);
+    template.replacen("{}", &n.to_string(), 1)
+}
+
+/// Status bar, left side: "Archive 1.2 MB (original 3.4 MB) · 12 files · 3 folders".
+fn status_text(listing: &ArchiveListing, folders: usize) -> String {
+    let on_disk = std::fs::metadata(&listing.path).map(|m| m.len()).unwrap_or(0);
+    format!(
+        "{} · {} · {}",
+        gettext("Archive {} (original {})")
+            .replacen("{}", &glib::format_size(on_disk), 1)
+            .replacen("{}", &glib::format_size(listing.total_size()), 1),
+        ngettext_files(listing.file_count()),
+        ngettext_folders(folders),
+    )
 }

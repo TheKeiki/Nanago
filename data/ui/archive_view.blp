@@ -8,37 +8,311 @@ template $SeptimaArchiveView: Adw.Bin {
     Gtk.Box {
       styles ["toolbar"]
 
-      Gtk.Label summary_label {
+      Gtk.Button {
+        action-name: "win.open";
+        tooltip-text: _("Open Archive");
+
+        styles ["flat", "archive-toolbar-button"]
+
+        Gtk.Box {
+          orientation: vertical;
+          spacing: 4;
+
+          Gtk.Image {
+            icon-name: "document-open-symbolic";
+            pixel-size: 24;
+          }
+
+          Gtk.Label {
+            label: _("Open");
+          }
+        }
+      }
+
+      Gtk.Button {
+        action-name: "win.new-archive";
+        tooltip-text: _("New Archive");
+
+        styles ["flat", "archive-toolbar-button"]
+
+        Gtk.Box {
+          orientation: vertical;
+          spacing: 4;
+
+          Gtk.Image {
+            icon-name: "document-new-symbolic";
+            pixel-size: 24;
+          }
+
+          Gtk.Label {
+            label: _("New");
+          }
+        }
+      }
+
+      Gtk.Separator {
+        orientation: vertical;
+        margin-top: 6;
+        margin-bottom: 6;
+      }
+
+      Gtk.Button add_button {
+        tooltip-text: _("Add Files to Archive");
+        sensitive: false;
+
+        styles ["flat", "archive-toolbar-button"]
+
+        Gtk.Box {
+          orientation: vertical;
+          spacing: 4;
+
+          Gtk.Image {
+            icon-name: "list-add-symbolic";
+            pixel-size: 24;
+          }
+
+          Gtk.Label {
+            label: _("Add");
+          }
+        }
+      }
+
+      Gtk.Button extract_selected_button {
+        tooltip-text: _("Extract Selected Entries");
+        sensitive: false;
+
+        styles ["flat", "archive-toolbar-button"]
+
+        Gtk.Box {
+          orientation: vertical;
+          spacing: 4;
+
+          Gtk.Image {
+            icon-name: "folder-download-symbolic";
+            pixel-size: 24;
+          }
+
+          Gtk.Label {
+            label: _("Extract");
+          }
+        }
+      }
+
+      Gtk.Button extract_all_button {
+        tooltip-text: _("Extract All");
+        clicked => $on_extract_all_clicked() swapped;
+
+        styles ["flat", "archive-toolbar-button"]
+
+        Gtk.Box {
+          orientation: vertical;
+          spacing: 4;
+
+          Gtk.Image {
+            icon-name: "document-save-symbolic";
+            pixel-size: 24;
+          }
+
+          Gtk.Label {
+            label: _("Extract All");
+          }
+        }
+      }
+
+      Gtk.Button delete_button {
+        tooltip-text: _("Delete Entries");
+        sensitive: false;
+        clicked => $on_delete_clicked() swapped;
+
+        styles ["flat", "archive-toolbar-button"]
+
+        Gtk.Box {
+          orientation: vertical;
+          spacing: 4;
+
+          Gtk.Image {
+            icon-name: "user-trash-symbolic";
+            pixel-size: 24;
+          }
+
+          Gtk.Label {
+            label: _("Delete");
+          }
+        }
+      }
+
+      Gtk.Button clean_button {
+        tooltip-text: _("Remove Junk Files");
+        sensitive: false;
+
+        styles ["flat", "archive-toolbar-button"]
+
+        Gtk.Box {
+          orientation: vertical;
+          spacing: 4;
+
+          Gtk.Image {
+            icon-name: "edit-clear-all-symbolic";
+            pixel-size: 24;
+          }
+
+          Gtk.Label {
+            label: _("Clean");
+          }
+        }
+      }
+
+      Gtk.Box {
+        hexpand: true;
+      }
+
+      Gtk.ToggleButton preview_toggle {
+        toggled => $on_preview_toggled() swapped;
+        icon-name: "sidebar-show-right-symbolic";
+        tooltip-text: _("Show Preview");
+        active: true;
+        valign: center;
+
+        styles ["flat"]
+      }
+    }
+
+    Gtk.Separator {}
+
+    Gtk.Paned {
+      vexpand: true;
+      orientation: horizontal;
+      position: 540;
+      resize-start-child: true;
+      resize-end-child: true;
+      shrink-start-child: false;
+      shrink-end-child: false;
+
+      [start]
+      Gtk.ScrolledWindow {
+        hexpand: true;
+
+        Gtk.ColumnView column_view {
+          styles ["data-table"]
+
+          show-column-separators: true;
+          show-row-separators: true;
+        }
+      }
+
+      [end]
+      Gtk.Box preview_pane {
+        visible: bind preview_toggle.active;
+        width-request: 240;
+
+        Gtk.Stack preview_stack {
+          hexpand: true;
+
+          Gtk.StackPage {
+            name: "empty";
+
+            child: Adw.StatusPage empty_page {
+              icon-name: "document-open-symbolic";
+              title: _("Preview");
+              description: _("Select a file to preview it here.");
+
+              styles ["compact"]
+            };
+          }
+
+          Gtk.StackPage {
+            name: "loading";
+
+            child: Gtk.Spinner {
+              spinning: true;
+              halign: center;
+              valign: center;
+              width-request: 32;
+              height-request: 32;
+            };
+          }
+
+          Gtk.StackPage {
+            name: "text";
+
+            child: Gtk.ScrolledWindow {
+              Gtk.TextView preview_text {
+                editable: false;
+                cursor-visible: false;
+                monospace: true;
+                wrap-mode: word_char;
+                left-margin: 8;
+                right-margin: 8;
+                top-margin: 8;
+                bottom-margin: 8;
+              }
+            };
+          }
+
+          Gtk.StackPage {
+            name: "image";
+
+            child: Gtk.Picture preview_picture {
+              can-shrink: true;
+              content-fit: contain;
+              margin-start: 6;
+              margin-end: 6;
+              margin-top: 6;
+              margin-bottom: 6;
+            };
+          }
+
+          Gtk.StackPage {
+            name: "info";
+
+            child: Adw.StatusPage info_page {
+              icon-name: "text-x-generic-symbolic";
+
+              styles ["compact"]
+            };
+          }
+
+          Gtk.StackPage {
+            name: "locked";
+
+            child: Adw.StatusPage {
+              icon-name: "system-lock-screen-symbolic";
+              title: _("Password protected");
+              description: _("Unlock the archive to preview its files.");
+
+              styles ["compact"]
+
+              Gtk.Button {
+                label: _("Unlock");
+                halign: center;
+                clicked => $on_preview_unlock_clicked() swapped;
+
+                styles ["pill", "suggested-action"]
+              }
+            };
+          }
+        }
+      }
+    }
+
+    Gtk.Separator {}
+
+    Gtk.Box {
+      styles ["toolbar"]
+
+      Gtk.Label status_label {
         xalign: 0;
         hexpand: true;
         ellipsize: end;
         selectable: true;
+
+        styles ["dim-label", "caption"]
       }
 
-      Gtk.Button rename_button {
-        icon-name: "document-edit-symbolic";
-        tooltip-text: _("Rename Entry");
-        sensitive: false;
-        clicked => $on_rename_clicked() swapped;
-      }
+      Gtk.Label selection_label {
+        xalign: 1;
 
-      Gtk.Button delete_button {
-        icon-name: "user-trash-symbolic";
-        tooltip-text: _("Delete Entries");
-        sensitive: false;
-        clicked => $on_delete_clicked() swapped;
-      }
-    }
-
-    Gtk.ScrolledWindow {
-      vexpand: true;
-      hexpand: true;
-
-      Gtk.ColumnView column_view {
-        styles ["data-table"]
-
-        show-column-separators: true;
-        show-row-separators: true;
+        styles ["dim-label", "caption"]
       }
     }
   }

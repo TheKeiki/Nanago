@@ -81,8 +81,6 @@ mod imp {
         pub toast_overlay: TemplateChild<adw::ToastOverlay>,
         #[template_child]
         pub archive_view: TemplateChild<SeptimaArchiveView>,
-        #[template_child]
-        pub extract_button: TemplateChild<gtk::Button>,
         /// Shown while the open archive is encrypted and its password was not
         /// given: names only, no drag-out.
         #[template_child]
@@ -113,11 +111,6 @@ mod imp {
         #[template_callback]
         fn on_open_clicked(&self) {
             self.obj().open_archive_dialog();
-        }
-
-        #[template_callback]
-        fn on_extract_clicked(&self) {
-            self.obj().choose_destination_and_extract();
         }
 
         #[template_callback]
@@ -229,6 +222,16 @@ mod imp {
                 #[weak]
                 obj,
                 move |paths| obj.delete_entries(paths)
+            ));
+            self.archive_view.connect_extract_all_requested(glib::clone!(
+                #[weak]
+                obj,
+                move || obj.choose_destination_and_extract()
+            ));
+            self.archive_view.connect_unlock_requested(glib::clone!(
+                #[weak]
+                obj,
+                move || obj.unlock_open_archive()
             ));
             self.archive_view.connect_rename_requested(glib::clone!(
                 #[weak]
@@ -837,9 +840,9 @@ impl SeptimaWindow {
         let archive_path = listing.path.clone();
         imp.archive_view.load(&listing);
         imp.stack.set_visible_child_name("archive");
-        imp.extract_button.set_sensitive(true);
         imp.archive_path.replace(Some(archive_path.clone()));
         imp.archive_password.replace(password.clone());
+        imp.archive_view.set_preview_source(Some(archive_path.clone()), password.clone());
         imp.archive_files.replace(
             listing.entries.iter().filter(|e| !e.is_dir).map(|e| e.path.clone()).collect(),
         );
@@ -853,6 +856,13 @@ impl SeptimaWindow {
         imp.archive_view.set_drag_locked(locked);
         imp.archive_view.set_read_only(!listing.is_editable());
         self.set_archive_actions_enabled(true);
+        if !listing.is_editable() {
+            for name in ["rename-entry", "delete-entries"] {
+                if let Some(action) = self.lookup_action(name).and_downcast::<gio::SimpleAction>() {
+                    action.set_enabled(false);
+                }
+            }
+        }
         // Dev/test hook: extract without the folder portal.
         if crate::config::PROFILE == "Devel" {
             if let Some(dir) = std::env::var_os("SEPTIMA_AUTO_EXTRACT") {
@@ -2093,9 +2103,9 @@ impl SeptimaWindow {
     fn close_archive(&self) {
         let imp = self.imp();
         imp.stack.set_visible_child_name("empty");
-        imp.extract_button.set_sensitive(false);
         imp.archive_path.replace(None);
         imp.archive_password.replace(None);
+        imp.archive_view.set_preview_source(None, None);
         imp.archive_files.replace(Vec::new());
         imp.locked_banner.set_revealed(false);
         imp.archive_view.set_drag_locked(false);

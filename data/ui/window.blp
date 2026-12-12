@@ -11,6 +11,11 @@ menu primary_menu {
 
   section {
     item {
+      label: _("_Rename Entry");
+      action: "win.rename-entry";
+    }
+
+    item {
       label: _("Close Archive");
       action: "win.close-archive";
     }
@@ -59,30 +64,6 @@ template $SeptimaWindow: Adw.ApplicationWindow {
       title-widget: Adw.WindowTitle window_title {
         title: _("Septima");
       };
-
-      [start]
-      Gtk.Button open_button {
-        icon-name: "document-open-symbolic";
-        tooltip-text: _("Open Archive");
-        clicked => $on_open_clicked() swapped;
-      }
-
-      Gtk.Button new_button {
-        icon-name: "list-add-symbolic";
-        tooltip-text: _("New Archive");
-        clicked => $on_new_clicked() swapped;
-      }
-
-      [end]
-      Gtk.Button extract_button {
-        label: _("Extract");
-        sensitive: false;
-        clicked => $on_extract_clicked() swapped;
-
-        styles [
-          "suggested-action",
-        ]
-      }
 
       [end]
       Gtk.MenuButton {
@@ -170,6 +151,15 @@ template $SeptimaWindow: Adw.ApplicationWindow {
                 styles [
                   "pill",
                   "suggested-action",
+                ]
+              }
+
+              Gtk.Button {
+                label: _("New Archive…");
+                clicked => $on_new_clicked() swapped;
+
+                styles [
+                  "pill",
                 ]
               }
 
