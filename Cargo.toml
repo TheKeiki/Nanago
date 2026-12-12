@@ -1,4 +1,4 @@
-# Septima — Cargo workspace root.
+# Nanago — Cargo workspace root (a fork of Septima by Miguel Almanzar).
 # Meson drives this build in the real pipeline (Kickoff A3); plain `cargo` works
 # for the engine crate and, once gtk4-devel is present, for the app crate (A2).
 
@@ -10,12 +10,12 @@ members = [
 ]
 
 [workspace.package]
-version = "0.7.0"
+version = "0.8.0"
 edition = "2021"
 rust-version = "1.94"
 license = "GPL-3.0-or-later"
-repository = "https://github.com/superuser-miguel/septima"
-authors = ["Miguel Almanzar <xmm.user@gmail.com>"]
+repository = "https://github.com/TheKeiki/Nanago"
+authors = ["Keiki", "Miguel Almanzar <xmm.user@gmail.com>"]
 
 [workspace.dependencies]
 # Internal crates

@@ -183,7 +183,7 @@ fn show_page(win: &SeptimaWindow, name: &str) {
 /// and About shows a placeholder. Meson installs it as `<app id>.svg`; do the
 /// same into a private theme dir, so the shots look like a real build.
 fn install_icon_for_cargo_build(dir: &Path) {
-    let src = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/icons/hicolor/scalable/apps/io.github.superuser_miguel.Septima.svg");
+    let src = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/icons/hicolor/scalable/apps/io.github.TheKeiki.Nanago.svg");
     let theme = dir.join(".icons");
     let apps = theme.join("hicolor/scalable/apps");
     if std::fs::create_dir_all(&apps).is_ok()

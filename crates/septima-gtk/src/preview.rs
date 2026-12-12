@@ -66,7 +66,7 @@ pub fn classify(entry: &ArchiveEntry) -> Kind {
 
 /// Where preview files are staged.
 pub fn base_dir() -> PathBuf {
-    glib::user_cache_dir().join("septima-preview")
+    glib::user_cache_dir().join("nanago-preview")
 }
 
 /// Extract `entry` into `dir` and read it back. Blocking: run on a worker.

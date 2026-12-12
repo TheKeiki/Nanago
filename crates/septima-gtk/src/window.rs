@@ -71,7 +71,7 @@ mod imp {
     use super::*;
 
     #[derive(Debug, Default, CompositeTemplate)]
-    #[template(resource = "/io/github/superuser_miguel/Septima/window.ui")]
+    #[template(resource = "/io/github/TheKeiki/Nanago/window.ui")]
     pub struct SeptimaWindow {
         #[template_child]
         pub window_title: TemplateChild<adw::WindowTitle>,
@@ -359,7 +359,7 @@ impl SeptimaWindow {
         // (Opening works for files and directories on Unix; contents unread.)
         if std::fs::File::open(&path).is_err() {
             self.show_error(&gettext(
-                "Septima couldn't read that file. If you dragged it in, open it \
+                "Nanago couldn't read that file. If you dragged it in, open it \
                  with the Open Archive button instead — some apps hand over \
                  files in a way the sandbox can't access.",
             ));
@@ -423,7 +423,7 @@ impl SeptimaWindow {
             Ok(manifest) => self.confirm_manifest_extract(path, manifest),
             Err(err) => self.show_error(&format!(
                 "{}\n\n{err}",
-                gettext("This doesn't look like a Septima passwords file.")
+                gettext("This doesn't look like a Nanago passwords file.")
             )),
         }
     }
@@ -434,7 +434,7 @@ impl SeptimaWindow {
     /// hand-edited "../evil" can't walk out of the folder). A manifest opened
     /// through the file portal sits *alone* in its document directory, so
     /// "next to it" can legitimately hold nothing — in that case the user
-    /// points Septima at the folder that really holds the archives.
+    /// points Nanago at the folder that really holds the archives.
     fn confirm_manifest_extract(&self, manifest_path: PathBuf, manifest: Manifest) {
         let dir = manifest_path.parent().map(Path::to_path_buf).unwrap_or_default();
         let rows = manifest_rows(&dir, &manifest);
@@ -448,7 +448,7 @@ impl SeptimaWindow {
         }
 
         // Opened through the file chooser, the passwords file is the only
-        // thing in its folder the sandbox lets Septima see — the archives can
+        // thing in its folder the sandbox lets Nanago see — the archives can
         // be right beside it and still look missing. Say that, not "not
         // found", and open the folder picker where the file really lives so
         // granting access is one click.
@@ -457,7 +457,7 @@ impl SeptimaWindow {
             adw::AlertDialog::new(
                 Some(&gettext("Allow Access to the Folder")),
                 Some(&gettext(
-                    "Septima can read the passwords file, but not the other files in its folder \
+                    "Nanago can read the passwords file, but not the other files in its folder \
                      until you choose that folder. Choose it to continue.",
                 )),
             )
@@ -466,7 +466,7 @@ impl SeptimaWindow {
                 Some(&gettext("Locate the Archives")),
                 Some(&gettext(
                     "None of the archives in this passwords file were found next to it. \
-                     Point Septima at the folder that holds them?",
+                     Point Nanago at the folder that holds them?",
                 )),
             )
         };
@@ -703,7 +703,7 @@ impl SeptimaWindow {
         let skipped = skipped - archives.len();
         if archives.is_empty() {
             self.show_error(&gettext(
-                "Septima couldn't read those files. If you dragged them in, use the \
+                "Nanago couldn't read those files. If you dragged them in, use the \
                  Open Archive button instead — some apps hand over files in a way \
                  the sandbox can't access.",
             ));
@@ -880,7 +880,7 @@ impl SeptimaWindow {
         }
         // Dev/test hook: extract without the folder portal.
         if crate::config::PROFILE == "Devel" {
-            if let Some(dir) = std::env::var_os("SEPTIMA_AUTO_EXTRACT") {
+            if let Some(dir) = std::env::var_os("NANAGO_AUTO_EXTRACT") {
                 self.start_extract(archive_path, PathBuf::from(dir), password, OverwriteMode::Overwrite, false, None);
             }
         }
@@ -1864,7 +1864,7 @@ impl SeptimaWindow {
             .map(|s| s.to_string())
             .unwrap_or_default();
         let suffix = if settings.manifest_passphrase.is_some() { "json.gpg" } else { "json" };
-        let dest = dir.join(format!("septima-passwords-{stamp}.{suffix}"));
+        let dest = dir.join(format!("nanago-passwords-{stamp}.{suffix}"));
 
         let mut manifest = Manifest::new();
         manifest.septima = crate::config::VERSION.to_string();
@@ -2327,7 +2327,7 @@ impl SeptimaWindow {
         imp.archive_files.replace(Vec::new());
         imp.locked_banner.set_revealed(false);
         imp.archive_view.set_drag_locked(false);
-        imp.window_title.set_title("Septima");
+        imp.window_title.set_title("Nanago");
         imp.window_title.set_subtitle("");
         self.set_archive_actions_enabled(false);
     }
@@ -2338,6 +2338,15 @@ impl SeptimaWindow {
                 action.set_enabled(enabled);
             }
         }
+    }
+
+    /// Offer to restart so a newly picked language takes effect.
+    pub(crate) fn show_restart_toast(&self) {
+        let toast = adw::Toast::new(&gettext("Restart Nanago to change the language."));
+        toast.set_button_label(Some(&gettext("Restart")));
+        toast.set_action_name(Some("app.restart"));
+        toast.set_timeout(0);
+        self.imp().toast_overlay.add_toast(toast);
     }
 
     fn show_toast(&self, message: &str) {
@@ -2596,7 +2605,7 @@ fn compress_run(jobs: usize) -> Option<Rc<RefCell<BatchRun>>> {
 /// Inside the Flatpak, `XDG_CACHE_HOME` is `~/.var/app/<id>/cache` — the same
 /// path the host sees — so even a plain-URI receiver can read the files.
 fn drag_staging_base() -> PathBuf {
-    glib::user_cache_dir().join("septima-dnd")
+    glib::user_cache_dir().join("nanago-dnd")
 }
 
 /// Whether `path` sits under the document portal's FUSE mount

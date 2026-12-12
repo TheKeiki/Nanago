@@ -7,10 +7,10 @@ use crate::listing::{parse_listing, ArchiveListing};
 
 /// Resolve which `7zz` binary to run.
 ///
-/// `SEPTIMA_7ZZ` overrides (useful for tests / dev); otherwise the bare name,
+/// `NANAGO_7ZZ` overrides (useful for tests / dev); otherwise the bare name,
 /// resolved via `PATH` — inside the Flatpak that is `/app/bin/7zz`.
 pub fn sevenzip_path() -> PathBuf {
-    std::env::var_os("SEPTIMA_7ZZ")
+    std::env::var_os("NANAGO_7ZZ")
         .map(PathBuf::from)
         .unwrap_or_else(|| PathBuf::from(crate::SEVENZIP_BIN))
 }
@@ -66,7 +66,7 @@ pub fn is_compressed_tar(path: &Path) -> bool {
 /// * **Inside a `.7z`** — the reverse, so the retry is `-mmt=off`. A container
 ///   decodes as the multithreaded format unless `-mmt=off` is passed, which
 ///   leaves archives written with `-t7z -m0=brotli -mmt=off` unreadable without
-///   it. Septima never writes those (brotli in a container keeps its threads),
+///   it. Nanago never writes those (brotli in a container keeps its threads),
 ///   but they exist in the wild and the bundled `7zz` can't open them otherwise.
 ///   Upstream deliberately kept this behind the flag rather than probing by
 ///   default, so the retry has to live on our side:

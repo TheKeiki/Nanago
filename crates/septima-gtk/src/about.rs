@@ -21,7 +21,23 @@ pub fn show_about(parent: &impl IsA<gtk::Widget>) {
     // The metainfo's version list tops out at the last release; a dev build
     // says what it really is.
     about.set_version(config::VERSION);
-    about.set_developers(&["Miguel Almanzar https://github.com/superuser-miguel"]);
+    about.set_developers(&["Keiki https://github.com/TheKeiki"]);
+    about.set_copyright("© 2026 Keiki");
+    about.add_link(
+        &gettext("Original project (Septima)"),
+        "https://github.com/superuser-miguel/septima",
+    );
+    // Nanago is a fork: the original author keeps his credit and his copyright.
+    about.add_credit_section(
+        Some(&gettext("Fork of Septima by")),
+        &["Miguel Almanzar https://github.com/superuser-miguel"],
+    );
+    about.add_legal_section(
+        "Septima",
+        Some("© 2026 Miguel Almanzar"),
+        gtk::License::Gpl30,
+        None,
+    );
     about.add_credit_section(
         Some(&gettext("Built on")),
         &[
@@ -34,7 +50,7 @@ pub fn show_about(parent: &impl IsA<gtk::Widget>) {
         Some("© 1999 Igor Pavlov, © 2016 Tino Reichardt"),
         gtk::License::Custom,
         Some(&gettext(
-            "Septima bundles the unmodified 7-Zip ZS command-line program (7zz) as a \
+            "Nanago bundles the unmodified 7-Zip ZS command-line program (7zz) as a \
              separate binary and runs it for every archive operation. 7-Zip ZS is \
              licensed under the GNU LGPL 2.1 or later, with BSD-licensed parts for \
              the added codecs. Its RAR decoder carries the unRAR restriction: it may \
@@ -48,7 +64,7 @@ pub fn show_about(parent: &impl IsA<gtk::Widget>) {
     let banner = septima_engine::sevenzip_banner(&sevenzip)
         .unwrap_or_else(|| gettext("(couldn't be run)"));
     about.set_debug_info(&format!(
-        "Septima {}\nApp ID: {}\nProfile: {}\n7zz: {}\n{}\nlibadwaita {}.{}.{} · GTK {}.{}.{}",
+        "Nanago {}\nApp ID: {}\nProfile: {}\n7zz: {}\n{}\nlibadwaita {}.{}.{} · GTK {}.{}.{}",
         config::VERSION,
         config::APP_ID,
         config::PROFILE,
@@ -114,7 +130,7 @@ fn shortcut_title(action: &str) -> String {
         "win.batch-extract" => gettext("Extract Several Archives"),
         "win.new-archive" => gettext("New Archive"),
         "win.checksums" => gettext("Calculate Checksums"),
-        "app.capabilities" => gettext("What Septima Can Do"),
+        "app.capabilities" => gettext("What Nanago Can Do"),
         "app.shortcuts" => gettext("Keyboard Shortcuts"),
         "menu" => gettext("Main Menu"),
         "app.quit" => gettext("Quit"),

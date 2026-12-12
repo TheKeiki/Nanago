@@ -1,4 +1,4 @@
-//! "What Septima Can Do": what this release can create, every `7zz` command and
+//! "What Nanago Can Do": what this release can create, every `7zz` command and
 //! switch it sends, and the behaviour worth knowing about.
 //!
 //! Built from data, not prose about the data: the formats page reads the same
@@ -20,7 +20,7 @@ fn gettext(s: &str) -> String {
 
 pub fn present(parent: &impl IsA<gtk::Widget>) {
     let dialog = adw::PreferencesDialog::builder()
-        .title(gettext("What Septima Can Do"))
+        .title(gettext("What Nanago Can Do"))
         .search_enabled(true)
         .build();
     dialog.add(&formats_page());
@@ -60,7 +60,7 @@ fn formats_page() -> adw::PreferencesPage {
         .name("formats")
         .title(gettext("Formats"))
         .icon_name("package-x-generic-symbolic")
-        .description(gettext("Everything Septima can create, with the levels each method accepts."))
+        .description(gettext("Everything Nanago can create, with the levels each method accepts."))
         .build();
 
     for format in formats() {
@@ -133,7 +133,7 @@ fn formats_page() -> adw::PreferencesPage {
 
     let enc_group = adw::PreferencesGroup::builder()
         .title(gettext("Encryption"))
-        .description(gettext("What this copy of 7zz offers, checked when Septima starts."))
+        .description(gettext("What this copy of 7zz offers, checked when Nanago starts."))
         .build();
     for format in formats().iter().filter(|f| f.supports_encryption) {
         let names: Vec<&str> = encryption_methods(format.id).iter().map(|m| m.label).collect();
@@ -148,7 +148,7 @@ fn group_title(g: Group) -> String {
         Group::Create => gettext("Creating archives"),
         Group::Extract => gettext("Opening and extracting"),
         Group::Edit => gettext("Checksums"),
-        Group::Plumbing => gettext("How Septima talks to 7zz"),
+        Group::Plumbing => gettext("How Nanago talks to 7zz"),
     }
 }
 
@@ -158,7 +158,7 @@ fn switches_page() -> adw::PreferencesPage {
         .title(gettext("7zz Switches"))
         .icon_name("utilities-terminal-symbolic")
         .description(gettext(
-            "Septima does its work by running 7zz, the 7-Zip ZS command-line program. \
+            "Nanago does its work by running 7zz, the 7-Zip ZS command-line program. \
              These are all the commands and switches it sends, and what sets each one.",
         ))
         .build();
@@ -207,7 +207,7 @@ fn switches_page() -> adw::PreferencesPage {
     page.add(&advanced);
 
     let version = adw::PreferencesGroup::builder().title(gettext("This copy")).build();
-    version.add(&row("Septima", config::VERSION));
+    version.add(&row("Nanago", config::VERSION));
     let sevenzip = septima_engine::sevenzip_path();
     let banner = septima_engine::sevenzip_banner(&sevenzip).unwrap_or_else(|| gettext("couldn't be run"));
     version.add(&row(&format!("7zz ({})", sevenzip.display()), &banner));
@@ -229,7 +229,7 @@ fn good_to_know_page() -> adw::PreferencesPage {
             // window.rs: ClashChoice, count_clashes, folder_has_entries.
             gettext("Extracting never replaces a file without asking"),
             gettext(
-                "Before extracting, Septima checks whether files of the same name are already in the \
+                "Before extracting, Nanago checks whether files of the same name are already in the \
                  folder. If so, it asks: keep both (the new copies get a number), skip them, or replace \
                  them. Batch extract gives each archive a new folder and asks the same when one already \
                  exists. Skip can't be combined with deleting the archive afterwards, since the skipped \
@@ -240,7 +240,7 @@ fn good_to_know_page() -> adw::PreferencesPage {
             // job_queue.rs: JobGate, default_limit, compress_slots; window.rs: submit_job.
             gettext("Big batches run a few archives at a time"),
             gettext(
-                "Septima works on a few archives at once: half as many as your CPU has threads, at least \
+                "Nanago works on a few archives at once: half as many as your CPU has threads, at least \
                  2 and at most 8. The rest wait their turn in the job list. When creating archives, fewer \
                  run together if each one already uses every thread or a large share of free memory. \
                  Cancel stops one job, running or waiting; Cancel All stops them all.",
@@ -260,7 +260,7 @@ fn good_to_know_page() -> adw::PreferencesPage {
             gettext("Brotli files get a second try"),
             gettext(
                 "Brotli has two kinds of stream that can't be told apart before reading. When a .br file \
-                 or a .7z with brotli inside fails to open, Septima tries once more the other way. It \
+                 or a .7z with brotli inside fails to open, Nanago tries once more the other way. It \
                  never retries for a wrong password or a cancel.",
             ),
         ),
@@ -274,7 +274,7 @@ fn good_to_know_page() -> adw::PreferencesPage {
         (
             gettext("Keep the passwords file"),
             gettext(
-                "With unique passwords, each archive's password exists only in the passwords file. Septima \
+                "With unique passwords, each archive's password exists only in the passwords file. Nanago \
                  writes every password to it before creating the first archive, so a run that stops halfway \
                  still leaves you the passwords for what it made. Lose the file, and those archives can't \
                  be opened.",

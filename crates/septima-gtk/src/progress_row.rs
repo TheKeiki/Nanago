@@ -13,7 +13,7 @@ mod imp {
     use super::*;
 
     #[derive(Debug, Default, CompositeTemplate)]
-    #[template(resource = "/io/github/superuser_miguel/Septima/progress_row.ui")]
+    #[template(resource = "/io/github/TheKeiki/Nanago/progress_row.ui")]
     pub struct SeptimaProgressRow {
         #[template_child]
         pub title_label: TemplateChild<gtk::Label>,

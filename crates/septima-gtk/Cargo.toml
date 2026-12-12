@@ -1,16 +1,16 @@
 [package]
 name = "septima-gtk"
-description = "GTK4 / libadwaita frontend for 7-Zip ZS (Septima)."
+description = "GTK4 / libadwaita frontend for 7-Zip ZS (Nanago)."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 authors.workspace = true
-default-run = "septima"
+default-run = "nanago"
 
 [[bin]]
-name = "septima"
+name = "nanago"
 path = "src/main.rs"
 
 [dependencies]

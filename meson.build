@@ -1,6 +1,6 @@
 project(
-  'septima',
-  version: '0.7.0',
+  'nanago',
+  version: '0.8.0',
   meson_version: '>= 0.60.0',
   license: 'GPL-3.0-or-later',
 )
@@ -8,8 +8,8 @@ project(
 i18n = import('i18n')
 gnome = import('gnome')
 
-base_id = 'io.github.superuser_miguel.Septima'
-gettext_package = 'septima'
+base_id = 'io.github.TheKeiki.Nanago'
+gettext_package = 'nanago'
 
 # Runtime dependencies — satisfied by the host or the GNOME Flatpak SDK. Not
 # linked here (cargo does the linking); declared so misconfigured build
@@ -51,10 +51,10 @@ subdir('po')
 # CARGO_HOME is intentionally NOT set here: on the host cargo uses the default
 # registry; under Flatpak the manifest sets it to the vendored dir (offline).
 cargo_env = environment()
-cargo_env.set('SEPTIMA_APP_ID', application_id)
-cargo_env.set('SEPTIMA_PROFILE', profile_name)
-cargo_env.set('SEPTIMA_LOCALEDIR', localedir)
-cargo_env.set('SEPTIMA_PKGDATADIR', pkgdatadir)
+cargo_env.set('NANAGO_APP_ID', application_id)
+cargo_env.set('NANAGO_PROFILE', profile_name)
+cargo_env.set('NANAGO_LOCALEDIR', localedir)
+cargo_env.set('NANAGO_PKGDATADIR', pkgdatadir)
 
 if profile == 'development'
   cargo_profile_dir = 'debug'
@@ -72,7 +72,7 @@ custom_target(
   'cargo-build',
   build_always_stale: true,
   build_by_default: true,
-  output: 'septima',
+  output: 'nanago',
   console: true,
   install: true,
   install_dir: bindir,

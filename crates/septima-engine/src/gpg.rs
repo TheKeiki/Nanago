@@ -102,7 +102,7 @@ fn run_gpg(args: &[&str], data: &[u8], passphrase: &str) -> Result<Vec<u8>, GpgE
     if passphrase.is_empty() || passphrase.contains(['\n', '\r']) {
         return Err(GpgError::UnusablePassphrase);
     }
-    // The SEPTIMA_DEBUG trace covers gpg like it covers 7zz — a protected
+    // The NANAGO_DEBUG trace covers gpg like it covers 7zz — a protected
     // batch that dies in gpg must show up in the log, not only in a dialog.
     // Argv is safe to print verbatim: the passphrase and the plaintext ride
     // stdin, never arguments.

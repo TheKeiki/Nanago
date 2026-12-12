@@ -137,10 +137,10 @@ fn flush(
     fragment.clear();
 }
 
-/// Whether `SEPTIMA_DEBUG` is set — gates the job-lifecycle trace consumed by
+/// Whether `NANAGO_DEBUG` is set — gates the job-lifecycle trace consumed by
 /// `build-aux/debug-run.sh`.
 pub(crate) fn debug_enabled() -> bool {
-    std::env::var_os("SEPTIMA_DEBUG").is_some()
+    std::env::var_os("NANAGO_DEBUG").is_some()
 }
 
 #[cfg(test)]

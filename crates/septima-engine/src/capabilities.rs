@@ -6,7 +6,7 @@
 //! can parse `7zz i` at runtime.
 //!
 //! Encryption methods are the exception: they *are* probed at runtime
-//! ([`encryption_methods`]), because Septima may run against a stock `7zz`
+//! ([`encryption_methods`]), because Nanago may run against a stock `7zz`
 //! (host install, distro packaging) that lacks the bundled build's extensions.
 
 /// A compression codec, with its `7zz` method id and `-mx` level range.
@@ -185,12 +185,12 @@ const SEVENZ_XAA: EncryptionMethod = EncryptionMethod {
     detail: Some("Two ciphers in layers; detects tampering with AEGIS. \
                   Opens in 7-Zip ZS 26.05 or newer, not stock 7-Zip."),
 };
-// Septima's own patch series; absent from every released 7zz.
+// Nanago's own patch series; absent from every released 7zz.
 const SEVENZ_AES_GCM: EncryptionMethod = EncryptionMethod {
     id: Some("AES256GCM"),
     label: "AES-256-GCM + Argon2id",
     detail: Some("Detects tampering; memory-hard password step. \
-                  Septima extension — the archive opens only in Septima."),
+                  Nanago extension — the archive opens only in Nanago."),
 };
 const ZIP_AES: EncryptionMethod = EncryptionMethod {
     id: Some("AES256"),
@@ -237,7 +237,7 @@ pub fn encryption_codec_available(name: &str) -> bool {
 }
 
 /// Whether the `7zz` we will actually run supports the AES-256-GCM + Argon2id
-/// method (the Septima patch series; absent from stock 7-Zip).
+/// method (the Nanago patch series; absent from stock 7-Zip).
 pub fn aes256gcm_available() -> bool {
     encryption_codec_available("AES256GCM")
 }
@@ -249,7 +249,7 @@ pub(crate) fn info_command(sevenzip: &std::path::Path) -> std::process::Command 
     cmd
 }
 
-/// Every encryption method Septima knows for `format_id`, whether or not the
+/// Every encryption method Nanago knows for `format_id`, whether or not the
 /// running `7zz` has it. For naming a method that a preset or a passwords file
 /// mentions; menus use [`encryption_methods`].
 pub fn known_encryption_methods(format_id: &str) -> Vec<EncryptionMethod> {
@@ -279,7 +279,7 @@ pub fn encryption_methods(format_id: &str) -> Vec<EncryptionMethod> {
 }
 
 /// The display name of method `id` for `format_id` (`None` = the format's
-/// default), or `None` if Septima doesn't know it.
+/// default), or `None` if Nanago doesn't know it.
 pub fn encryption_label(format_id: &str, id: Option<&str>) -> Option<&'static str> {
     known_encryption_methods(format_id)
         .into_iter()

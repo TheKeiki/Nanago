@@ -28,7 +28,7 @@ blueprints = custom_target(
 metainfo_conf = configuration_data()
 metainfo_conf.set('app-id', application_id)
 metainfo_in = configure_file(
-  input: 'io.github.superuser_miguel.Septima.metainfo.xml.in.in',
+  input: 'io.github.TheKeiki.Nanago.metainfo.xml.in.in',
   output: application_id + '.metainfo.xml.in',
   configuration: metainfo_conf,
 )
@@ -61,7 +61,7 @@ metainfo_resource = custom_target(
 # style.css from the source dir) and install it to pkgdatadir; the app loads
 # it at runtime.
 gresources = gnome.compile_resources(
-  'septima',
+  'nanago',
   'resources.gresource.xml',
   gresource_bundle: true,
   dependencies: [blueprints, metainfo_resource],
@@ -74,9 +74,9 @@ gresources = gnome.compile_resources(
 desktop_conf = configuration_data()
 desktop_conf.set('app-id', application_id)
 # A development build sits next to the release in the app grid; name it so.
-desktop_conf.set('name', profile == 'development' ? 'Septima (Devel)' : 'Septima')
+desktop_conf.set('name', profile == 'development' ? 'Nanago (Devel)' : 'Nanago')
 desktop_in = configure_file(
-  input: 'io.github.superuser_miguel.Septima.desktop.in.in',
+  input: 'io.github.TheKeiki.Nanago.desktop.in.in',
   output: application_id + '.desktop.in',
   configuration: desktop_conf,
 )
@@ -99,7 +99,7 @@ endif
 
 # --- App icon (installed under the app id so AppStream + the shell find it) ---
 # Development builds get the grey, striped variant.
-app_icon = profile == 'development' ? 'io.github.superuser_miguel.Septima.Devel.svg' : 'io.github.superuser_miguel.Septima.svg'
+app_icon = profile == 'development' ? 'io.github.TheKeiki.Nanago.Devel.svg' : 'io.github.TheKeiki.Nanago.svg'
 install_data(
   'icons/hicolor/scalable/apps' / app_icon,
   install_dir: datadir / 'icons' / 'hicolor' / 'scalable' / 'apps',
@@ -111,7 +111,7 @@ gschema_conf = configuration_data()
 gschema_conf.set('app-id', application_id)
 gschema_conf.set('gschema-path', gschema_path)
 configure_file(
-  input: 'io.github.superuser_miguel.Septima.gschema.xml.in',
+  input: 'io.github.TheKeiki.Nanago.gschema.xml.in',
   output: application_id + '.gschema.xml',
   configuration: gschema_conf,
   install: true,

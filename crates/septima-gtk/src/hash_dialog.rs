@@ -56,7 +56,7 @@ mod imp {
     use super::*;
 
     #[derive(Default, CompositeTemplate)]
-    #[template(resource = "/io/github/superuser_miguel/Septima/hash_dialog.ui")]
+    #[template(resource = "/io/github/TheKeiki/Nanago/hash_dialog.ui")]
     pub struct SeptimaHashDialog {
         #[template_child]
         pub stack: TemplateChild<gtk::Stack>,
@@ -187,7 +187,7 @@ impl SeptimaHashDialog {
                             break;
                         }
                         HashMsg::Done(Err(err)) => {
-                            eprintln!("septima: hash failed: {err}");
+                            eprintln!("nanago: hash failed: {err}");
                             window.remove_file(&path);
                             break;
                         }
@@ -247,7 +247,7 @@ impl SeptimaHashDialog {
                     status.set_visible(count > 0);
                     window.rebuild();
                 }
-                Err(err) => eprintln!("septima: cannot read checksum file: {err}"),
+                Err(err) => eprintln!("nanago: cannot read checksum file: {err}"),
             }
         });
     }

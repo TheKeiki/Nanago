@@ -11,5 +11,17 @@
         stored.
       </description>
     </key>
+    <key name="language" type="s">
+      <choices>
+        <choice value="en"/>
+        <choice value="es"/>
+      </choices>
+      <default>"en"</default>
+      <summary>Interface language</summary>
+      <description>
+        The language of the interface: "en" (English) or "es" (Spanish).
+        Applied the next time the app starts.
+      </description>
+    </key>
   </schema>
 </schemalist>

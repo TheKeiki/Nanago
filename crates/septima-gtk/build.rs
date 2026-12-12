@@ -1,6 +1,6 @@
-//! Build script for `septima-gtk`.
+//! Build script for `nanago-gtk`.
 //!
-//! Two modes, distinguished by whether Meson set `SEPTIMA_PKGDATADIR`:
+//! Two modes, distinguished by whether Meson set `NANAGO_PKGDATADIR`:
 //!
 //!  * Plain `cargo` (dev): compiles Blueprint `.blp` -> `.ui`, bundles the
 //!    gresource into `OUT_DIR`, and generates `config.rs` with `PKGDATADIR`
@@ -13,10 +13,10 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-const BASE_ID: &str = "io.github.superuser_miguel.Septima";
-const GRESOURCE_PREFIX: &str = "/io/github/superuser_miguel/Septima";
-const GETTEXT_PACKAGE: &str = "septima";
-const METAINFO_TEMPLATE: &str = "io.github.superuser_miguel.Septima.metainfo.xml.in.in";
+const BASE_ID: &str = "io.github.TheKeiki.Nanago";
+const GRESOURCE_PREFIX: &str = "/io/github/TheKeiki/Nanago";
+const GETTEXT_PACKAGE: &str = "nanago";
+const METAINFO_TEMPLATE: &str = "io.github.TheKeiki.Nanago.metainfo.xml.in.in";
 
 fn main() {
     let out_dir = PathBuf::from(env::var("OUT_DIR").unwrap());
@@ -29,10 +29,10 @@ fn main() {
     let data_dir = workspace_root.join("data");
 
     let version = env::var("CARGO_PKG_VERSION").unwrap();
-    let profile = env::var("SEPTIMA_PROFILE").unwrap_or_else(|_| "Devel".to_string());
+    let profile = env::var("NANAGO_PROFILE").unwrap_or_else(|_| "Devel".to_string());
     let localedir =
-        env::var("SEPTIMA_LOCALEDIR").unwrap_or_else(|_| "/usr/share/locale".to_string());
-    let app_id = env::var("SEPTIMA_APP_ID").unwrap_or_else(|_| {
+        env::var("NANAGO_LOCALEDIR").unwrap_or_else(|_| "/usr/share/locale".to_string());
+    let app_id = env::var("NANAGO_APP_ID").unwrap_or_else(|_| {
         if profile == "Devel" {
             format!("{BASE_ID}.Devel")
         } else {
@@ -41,7 +41,7 @@ fn main() {
     });
 
     // Meson tells us where it installs resources; its absence means cargo-dev.
-    let meson_pkgdatadir = env::var("SEPTIMA_PKGDATADIR").ok();
+    let meson_pkgdatadir = env::var("NANAGO_PKGDATADIR").ok();
     let pkgdatadir = match &meson_pkgdatadir {
         Some(dir) => dir.clone(),
         None => {
@@ -73,10 +73,10 @@ fn main() {
         println!("cargo:rerun-if-changed={}", blp.display());
     }
     for v in [
-        "SEPTIMA_APP_ID",
-        "SEPTIMA_PROFILE",
-        "SEPTIMA_LOCALEDIR",
-        "SEPTIMA_PKGDATADIR",
+        "NANAGO_APP_ID",
+        "NANAGO_PROFILE",
+        "NANAGO_LOCALEDIR",
+        "NANAGO_PKGDATADIR",
     ] {
         println!("cargo:rerun-if-env-changed={v}");
     }
@@ -109,7 +109,7 @@ fn compile_resources(data_dir: &Path, out_dir: &Path, app_id: &str) {
             .arg("--sourcedir")
             .arg(out_dir)
             .arg("--target")
-            .arg(out_dir.join("septima.gresource"))
+            .arg(out_dir.join("nanago.gresource"))
             .arg(&gresource_xml),
         "glib-compile-resources",
     );

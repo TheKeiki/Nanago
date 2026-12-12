@@ -35,7 +35,7 @@ mod imp {
     use super::*;
 
     #[derive(Default, CompositeTemplate)]
-    #[template(resource = "/io/github/superuser_miguel/Septima/archive_view.ui")]
+    #[template(resource = "/io/github/TheKeiki/Nanago/archive_view.ui")]
     pub struct SeptimaArchiveView {
         #[template_child]
         pub status_label: TemplateChild<gtk::Label>,

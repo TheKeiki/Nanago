@@ -1,0 +1,1261 @@
+# Nanago translation template.
+# Copyright (C) 2026 Keiki
+# This file is distributed under the same license as the Nanago package.
+msgid ""
+msgstr ""
+"Project-Id-Version: nanago 0.8.0\n"
+"Report-Msgid-Bugs-To: https://github.com/TheKeiki/Nanago/issues\n"
+"POT-Creation-Date: 2026-12-12 12:00+0000\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: crates/septima-gtk/src/archive_view.rs data/ui/archive_view.blp
+msgid "Autodetect Charset"
+msgstr ""
+
+#: data/ui/archive_view.blp
+msgid "Unicode (UTF-8)"
+msgstr ""
+
+#: data/ui/archive_view.blp
+msgid "Japanese (Shift-JIS)"
+msgstr ""
+
+#: data/ui/archive_view.blp
+msgid "Japanese (EUC-JP)"
+msgstr ""
+
+#: data/ui/archive_view.blp
+msgid "Chinese Simplified (GBK)"
+msgstr ""
+
+#: data/ui/archive_view.blp
+msgid "Chinese Traditional (Big5)"
+msgstr ""
+
+#: data/ui/archive_view.blp
+msgid "Korean (CP949)"
+msgstr ""
+
+#: data/ui/archive_view.blp
+msgid "Cyrillic (Windows-1251)"
+msgstr ""
+
+#: data/ui/archive_view.blp
+msgid "Cyrillic (DOS, CP866)"
+msgstr ""
+
+#: data/ui/archive_view.blp
+msgid "Cyrillic (KOI8-R)"
+msgstr ""
+
+#: data/ui/archive_view.blp
+msgid "Central European (Windows-1250)"
+msgstr ""
+
+#: data/ui/archive_view.blp
+msgid "Greek (Windows-1253)"
+msgstr ""
+
+#: data/ui/archive_view.blp
+msgid "Turkish (Windows-1254)"
+msgstr ""
+
+#: data/ui/archive_view.blp
+msgid "Hebrew (Windows-1255)"
+msgstr ""
+
+#: data/ui/archive_view.blp
+msgid "Arabic (Windows-1256)"
+msgstr ""
+
+#: data/ui/archive_view.blp
+msgid "Baltic (Windows-1257)"
+msgstr ""
+
+#: data/ui/archive_view.blp
+msgid "Thai (Windows-874)"
+msgstr ""
+
+#: data/ui/archive_view.blp
+msgid "Vietnamese (Windows-1258)"
+msgstr ""
+
+#: data/ui/archive_view.blp
+msgid "Western (Windows-1252)"
+msgstr ""
+
+#: data/ui/archive_view.blp
+msgid "Western (DOS, CP437)"
+msgstr ""
+
+#: crates/septima-gtk/src/about.rs crates/septima-gtk/src/window.rs data/ui/archive_view.blp
+msgid "Open Archive"
+msgstr ""
+
+#: data/ui/archive_view.blp
+msgid "Open"
+msgstr ""
+
+#: crates/septima-gtk/src/about.rs data/ui/archive_view.blp data/ui/create_dialog.blp
+msgid "New Archive"
+msgstr ""
+
+#: data/ui/archive_view.blp
+msgid "New"
+msgstr ""
+
+#: crates/septima-gtk/src/archive_view.rs data/ui/archive_view.blp
+msgid "Add Files to Archive"
+msgstr ""
+
+#: data/ui/archive_view.blp
+msgid "Add"
+msgstr ""
+
+#: data/ui/archive_view.blp
+msgid "Extract Selected Entries"
+msgstr ""
+
+#: crates/septima-gtk/src/about.rs crates/septima-gtk/src/window.rs data/ui/archive_view.blp
+msgid "Extract"
+msgstr ""
+
+#: data/ui/archive_view.blp
+msgid "Extract All"
+msgstr ""
+
+#: crates/septima-gtk/src/about.rs crates/septima-gtk/src/archive_view.rs crates/septima-gtk/src/window.rs data/ui/archive_view.blp
+msgid "Delete Entries"
+msgstr ""
+
+#: crates/septima-gtk/src/create_dialog.rs crates/septima-gtk/src/window.rs data/ui/archive_view.blp
+msgid "Delete"
+msgstr ""
+
+#: data/ui/archive_view.blp
+msgid "Remove Junk Files"
+msgstr ""
+
+#: data/ui/archive_view.blp
+msgid "Clean"
+msgstr ""
+
+#: data/ui/archive_view.blp
+msgid "Show Preview"
+msgstr ""
+
+#: crates/septima-gtk/src/archive_view.rs data/ui/archive_view.blp
+msgid "Preview"
+msgstr ""
+
+#: crates/septima-gtk/src/archive_view.rs data/ui/archive_view.blp
+msgid "Select a file to preview it here."
+msgstr ""
+
+#: data/ui/archive_view.blp
+msgid "Password protected"
+msgstr ""
+
+#: data/ui/archive_view.blp
+msgid "Unlock the archive to preview its files."
+msgstr ""
+
+#: crates/septima-gtk/src/window.rs data/ui/archive_view.blp data/ui/window.blp
+msgid "Unlock"
+msgstr ""
+
+#: data/ui/archive_view.blp
+msgid "Filename Encoding"
+msgstr ""
+
+#: crates/septima-gtk/src/create_dialog.rs crates/septima-gtk/src/window.rs data/ui/create_dialog.blp data/ui/progress_row.blp
+msgid "Cancel"
+msgstr ""
+
+#: crates/septima-gtk/src/window.rs data/ui/create_dialog.blp
+msgid "Create"
+msgstr ""
+
+#: data/ui/create_dialog.blp
+msgid "Presets"
+msgstr ""
+
+#: data/ui/create_dialog.blp
+msgid "Files"
+msgstr ""
+
+#: crates/septima-gtk/src/create_dialog.rs data/ui/create_dialog.blp
+msgid "Drop files or folders here, or add them."
+msgstr ""
+
+#: crates/septima-gtk/src/window.rs data/ui/create_dialog.blp data/ui/hash_dialog.blp
+msgid "Add Files…"
+msgstr ""
+
+#: data/ui/create_dialog.blp
+msgid "Add Folder…"
+msgstr ""
+
+#: data/ui/create_dialog.blp
+msgid "Create a separate archive for each item"
+msgstr ""
+
+#: data/ui/create_dialog.blp
+msgid "Saves one archive next to each item instead of combining them into one"
+msgstr ""
+
+#: data/ui/create_dialog.blp
+msgid "Archive name"
+msgstr ""
+
+#: data/ui/create_dialog.blp
+msgid "Compression"
+msgstr ""
+
+#: data/ui/create_dialog.blp
+msgid "Format"
+msgstr ""
+
+#: crates/septima-gtk/src/archive_view.rs data/ui/create_dialog.blp
+msgid "Method"
+msgstr ""
+
+#: data/ui/create_dialog.blp
+msgid "Lizard family"
+msgstr ""
+
+#: data/ui/create_dialog.blp
+msgid "Speed/ratio trade-off within Lizard"
+msgstr ""
+
+#: data/ui/create_dialog.blp
+msgid "Level"
+msgstr ""
+
+#: data/ui/create_dialog.blp
+msgid "Higher = smaller, slower"
+msgstr ""
+
+#: data/ui/create_dialog.blp
+msgid "CPU threads"
+msgstr ""
+
+#: data/ui/create_dialog.blp
+msgid "Dictionary size"
+msgstr ""
+
+#: data/ui/create_dialog.blp
+msgid "Solid archive"
+msgstr ""
+
+#: data/ui/create_dialog.blp
+msgid "Better ratio; slower to update or open a single file"
+msgstr ""
+
+#: data/ui/create_dialog.blp
+msgid "Estimated memory"
+msgstr ""
+
+#: data/ui/create_dialog.blp
+msgid "—"
+msgstr ""
+
+#: data/ui/create_dialog.blp
+msgid "Options"
+msgstr ""
+
+#: data/ui/create_dialog.blp
+msgid "Filter"
+msgstr ""
+
+#: data/ui/create_dialog.blp
+msgid "Reorders bytes to compress better — pick your data's kind (7z)"
+msgstr ""
+
+#: data/ui/create_dialog.blp
+msgid "Split into volumes"
+msgstr ""
+
+#: data/ui/create_dialog.blp
+msgid "Generate a checksum file"
+msgstr ""
+
+#: data/ui/create_dialog.blp
+msgid "Writes a .sha256 file alongside the new archive"
+msgstr ""
+
+#: data/ui/create_dialog.blp
+msgid "Advanced"
+msgstr ""
+
+#: data/ui/create_dialog.blp
+msgid "Extra 7-Zip switches"
+msgstr ""
+
+#: data/ui/create_dialog.blp
+msgid "Parameters — e.g. -mfb=273 -snl"
+msgstr ""
+
+#: crates/septima-gtk/src/help.rs data/ui/create_dialog.blp
+msgid "Encryption"
+msgstr ""
+
+#: crates/septima-gtk/src/window.rs data/ui/create_dialog.blp
+msgid "Password"
+msgstr ""
+
+#: data/ui/create_dialog.blp
+msgid "Encrypt file names"
+msgstr ""
+
+#: data/ui/create_dialog.blp
+msgid "Hides the file list (7z only)"
+msgstr ""
+
+#: data/ui/create_dialog.blp
+msgid "Unique password per archive"
+msgstr ""
+
+#: data/ui/create_dialog.blp
+msgid "Every archive gets its own random 64-character password, saved to a passwords file"
+msgstr ""
+
+#: data/ui/create_dialog.blp
+msgid "Passwords file"
+msgstr ""
+
+#: data/ui/create_dialog.blp
+msgid "Passwords file password"
+msgstr ""
+
+#: crates/septima-gtk/src/help.rs data/ui/hash_dialog.blp
+msgid "Checksums"
+msgstr ""
+
+#: crates/septima-gtk/src/create_dialog.rs crates/septima-gtk/src/hash_dialog.rs data/ui/hash_dialog.blp
+msgid "Add Files"
+msgstr ""
+
+#: crates/septima-gtk/src/window.rs data/ui/hash_dialog.blp
+msgid "Clear"
+msgstr ""
+
+#: data/ui/hash_dialog.blp
+msgid "Compute Checksums"
+msgstr ""
+
+#: data/ui/hash_dialog.blp
+msgid "Add files to see their CRC, SHA-256, SHA-3, BLAKE3 and xxHash digests, and verify them against a known checksum."
+msgstr ""
+
+#: data/ui/hash_dialog.blp
+msgid "Paste a checksum to compare…"
+msgstr ""
+
+#: data/ui/hash_dialog.blp
+msgid "Load File…"
+msgstr ""
+
+#: data/ui/hash_dialog.blp
+msgid "Verify against a checksum file (SHA256SUMS, .sha256, …)"
+msgstr ""
+
+#: data/ui/window.blp
+msgid "_Extract Several Archives…"
+msgstr ""
+
+#: data/ui/window.blp
+msgid "_Rename Entry"
+msgstr ""
+
+#: crates/septima-gtk/src/about.rs data/ui/window.blp
+msgid "Close Archive"
+msgstr ""
+
+#: data/ui/window.blp
+msgid "Calculate Checksums…"
+msgstr ""
+
+#: crates/septima-gtk/src/about.rs data/ui/window.blp
+msgid "Test Archive"
+msgstr ""
+
+#: data/ui/window.blp
+msgid "_Language"
+msgstr ""
+
+#: data/ui/window.blp
+msgid "_What Nanago Can Do"
+msgstr ""
+
+#: data/ui/window.blp
+msgid "_Keyboard Shortcuts"
+msgstr ""
+
+#: data/ui/window.blp
+msgid "_About Nanago"
+msgstr ""
+
+#: data/ui/window.blp
+msgid "Nanago"
+msgstr ""
+
+#: crates/septima-gtk/src/about.rs data/ui/window.blp
+msgid "Main Menu"
+msgstr ""
+
+#: data/ui/window.blp
+msgid "This archive is password protected"
+msgstr ""
+
+#: data/ui/window.blp
+msgid "Cancel All"
+msgstr ""
+
+#: data/ui/window.blp
+msgid "Open an Archive"
+msgstr ""
+
+#: data/ui/window.blp
+msgid "Open a .7z, .zip, .tar or other archive to see what's inside, or extract several at once."
+msgstr ""
+
+#: data/ui/window.blp
+msgid "Open Archive…"
+msgstr ""
+
+#: data/ui/window.blp
+msgid "New Archive…"
+msgstr ""
+
+#: data/ui/window.blp
+msgid "Extract Several Archives…"
+msgstr ""
+
+#: crates/septima-gtk/src/about.rs
+msgid "Original project (Septima)"
+msgstr ""
+
+#: crates/septima-gtk/src/about.rs
+msgid "Fork of Septima by"
+msgstr ""
+
+#: crates/septima-gtk/src/about.rs
+msgid "Built on"
+msgstr ""
+
+#: crates/septima-gtk/src/about.rs
+msgid "(couldn't be run)"
+msgstr ""
+
+#: crates/septima-gtk/src/about.rs
+msgid "Extract Several Archives"
+msgstr ""
+
+#: crates/septima-gtk/src/about.rs
+msgid "Calculate Checksums"
+msgstr ""
+
+#: crates/septima-gtk/src/about.rs crates/septima-gtk/src/help.rs
+msgid "What Nanago Can Do"
+msgstr ""
+
+#: crates/septima-gtk/src/about.rs
+msgid "Keyboard Shortcuts"
+msgstr ""
+
+#: crates/septima-gtk/src/about.rs
+msgid "Quit"
+msgstr ""
+
+#: crates/septima-gtk/src/about.rs
+msgid "Select All Entries"
+msgstr ""
+
+#: crates/septima-gtk/src/about.rs crates/septima-gtk/src/window.rs
+msgid "Rename Entry"
+msgstr ""
+
+#: crates/septima-gtk/src/about.rs
+msgid "General"
+msgstr ""
+
+#: crates/septima-gtk/src/archive_view.rs
+msgid "Remove {} junk file"
+msgid_plural "Remove {} junk files"
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/septima-gtk/src/archive_view.rs
+msgid "{} entry selected"
+msgid_plural "{} entries selected"
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/septima-gtk/src/archive_view.rs crates/septima-gtk/src/window.rs
+msgid "{} file"
+msgid_plural "{} files"
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/septima-gtk/src/archive_view.rs
+msgid "{} folder"
+msgid_plural "{} folders"
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/septima-gtk/src/archive_view.rs
+msgid "Size"
+msgstr ""
+
+#: crates/septima-gtk/src/archive_view.rs
+msgid "Packed"
+msgstr ""
+
+#: crates/septima-gtk/src/archive_view.rs
+msgid "Modified"
+msgstr ""
+
+#: crates/septima-gtk/src/archive_view.rs
+msgid "CRC"
+msgstr ""
+
+#: crates/septima-gtk/src/archive_view.rs
+msgid "This archive format is read-only"
+msgstr ""
+
+#: crates/septima-gtk/src/archive_view.rs
+msgid "No junk files found"
+msgstr ""
+
+#: crates/septima-gtk/src/archive_view.rs
+msgid "Autodetect Charset ({})"
+msgstr ""
+
+#: crates/septima-gtk/src/archive_view.rs
+msgid "Selected {} ({})"
+msgstr ""
+
+#: crates/septima-gtk/src/archive_view.rs
+msgid "The preview task failed."
+msgstr ""
+
+#: crates/septima-gtk/src/archive_view.rs
+msgid "(preview truncated at 1 MB)"
+msgstr ""
+
+#: crates/septima-gtk/src/archive_view.rs
+msgid "This image couldn't be decoded."
+msgstr ""
+
+#: crates/septima-gtk/src/archive_view.rs
+msgid "Name"
+msgstr ""
+
+#: crates/septima-gtk/src/archive_view.rs
+msgid "Archive {} (original {})"
+msgstr ""
+
+#: crates/septima-gtk/src/create_dialog.rs
+msgid "Plain JSON"
+msgstr ""
+
+#: crates/septima-gtk/src/create_dialog.rs
+msgid "Password-protected (GPG)"
+msgstr ""
+
+#: crates/septima-gtk/src/create_dialog.rs
+msgid "Encrypted with GPG — opens anywhere with this file's password"
+msgstr ""
+
+#: crates/septima-gtk/src/create_dialog.rs
+msgid "Add Folders"
+msgstr ""
+
+#: crates/septima-gtk/src/create_dialog.rs
+msgid "Some items couldn't be added"
+msgstr ""
+
+#: crates/septima-gtk/src/create_dialog.rs crates/septima-gtk/src/window.rs
+msgid "Close"
+msgstr ""
+
+#: crates/septima-gtk/src/create_dialog.rs crates/septima-gtk/src/hash_dialog.rs crates/septima-gtk/src/window.rs
+msgid "Remove"
+msgstr ""
+
+#: crates/septima-gtk/src/create_dialog.rs
+msgid "Add one file to compress into a raw stream."
+msgstr ""
+
+#: crates/septima-gtk/src/create_dialog.rs
+msgid "Raw streams hold a single file each — remove any folders, or pick a container format."
+msgstr ""
+
+#: crates/septima-gtk/src/create_dialog.rs
+msgid "A raw stream holds exactly one file — remove the extras (or a folder), turn on batch mode, or pick a container format."
+msgstr ""
+
+#: crates/septima-gtk/src/create_dialog.rs
+msgid "Measuring…"
+msgstr ""
+
+#: crates/septima-gtk/src/create_dialog.rs
+msgid "1 file"
+msgstr ""
+
+#: crates/septima-gtk/src/create_dialog.rs
+msgid "files"
+msgstr ""
+
+#: crates/septima-gtk/src/create_dialog.rs
+msgid "Over"
+msgstr ""
+
+#: crates/septima-gtk/src/create_dialog.rs
+msgid "over"
+msgstr ""
+
+#: crates/septima-gtk/src/create_dialog.rs
+msgid "Encryption Method Not Available"
+msgstr ""
+
+#: crates/septima-gtk/src/create_dialog.rs
+msgid "_OK"
+msgstr ""
+
+#: crates/septima-gtk/src/create_dialog.rs
+msgid "Presets are saved in the installed app."
+msgstr ""
+
+#: crates/septima-gtk/src/create_dialog.rs
+msgid "No presets yet."
+msgstr ""
+
+#: crates/septima-gtk/src/create_dialog.rs
+msgid "Save current settings…"
+msgstr ""
+
+#: crates/septima-gtk/src/create_dialog.rs
+msgid "Save Preset"
+msgstr ""
+
+#: crates/septima-gtk/src/create_dialog.rs
+msgid "Name this set of compression settings."
+msgstr ""
+
+#: crates/septima-gtk/src/create_dialog.rs
+msgid "Save"
+msgstr ""
+
+#: crates/septima-gtk/src/hash_dialog.rs
+msgid "{} checksum"
+msgid_plural "{} checksums"
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/septima-gtk/src/hash_dialog.rs
+msgid "Verify Against a Checksum File"
+msgstr ""
+
+#: crates/septima-gtk/src/hash_dialog.rs
+msgid "Copy"
+msgstr ""
+
+#: crates/septima-gtk/src/help.rs
+msgid "Formats"
+msgstr ""
+
+#: crates/septima-gtk/src/help.rs
+msgid "Everything Nanago can create, with the levels each method accepts."
+msgstr ""
+
+#: crates/septima-gtk/src/help.rs
+msgid "Tar, plain or compressed"
+msgstr ""
+
+#: crates/septima-gtk/src/help.rs
+msgid "Single file (raw stream)"
+msgstr ""
+
+#: crates/septima-gtk/src/help.rs
+msgid "solid mode"
+msgstr ""
+
+#: crates/septima-gtk/src/help.rs
+msgid "passwords"
+msgstr ""
+
+#: crates/septima-gtk/src/help.rs
+msgid "encrypted file names"
+msgstr ""
+
+#: crates/septima-gtk/src/help.rs
+msgid "Also:"
+msgstr ""
+
+#: crates/septima-gtk/src/help.rs
+msgid "None (plain .tar)"
+msgstr ""
+
+#: crates/septima-gtk/src/help.rs
+msgid "No compression"
+msgstr ""
+
+#: crates/septima-gtk/src/help.rs
+msgid "Levels"
+msgstr ""
+
+#: crates/septima-gtk/src/help.rs
+msgid "in each of four families"
+msgstr ""
+
+#: crates/septima-gtk/src/help.rs
+msgid "default"
+msgstr ""
+
+#: crates/septima-gtk/src/help.rs
+msgid "Filters (7z)"
+msgstr ""
+
+#: crates/septima-gtk/src/help.rs
+msgid "Run before the method, to make some kinds of data compress better."
+msgstr ""
+
+#: crates/septima-gtk/src/help.rs
+msgid "What this copy of 7zz offers, checked when Nanago starts."
+msgstr ""
+
+#: crates/septima-gtk/src/help.rs
+msgid "Creating archives"
+msgstr ""
+
+#: crates/septima-gtk/src/help.rs
+msgid "Opening and extracting"
+msgstr ""
+
+#: crates/septima-gtk/src/help.rs
+msgid "How Nanago talks to 7zz"
+msgstr ""
+
+#: crates/septima-gtk/src/help.rs
+msgid "7zz Switches"
+msgstr ""
+
+#: crates/septima-gtk/src/help.rs
+msgid "Commands"
+msgstr ""
+
+#: crates/septima-gtk/src/help.rs
+msgid "Set by:"
+msgstr ""
+
+#: crates/septima-gtk/src/help.rs
+msgid "Not offered yet."
+msgstr ""
+
+#: crates/septima-gtk/src/help.rs
+msgid "Anything else"
+msgstr ""
+
+#: crates/septima-gtk/src/help.rs
+msgid "This copy"
+msgstr ""
+
+#: crates/septima-gtk/src/help.rs
+msgid "couldn't be run"
+msgstr ""
+
+#: crates/septima-gtk/src/help.rs
+msgid "Good to Know"
+msgstr ""
+
+#: crates/septima-gtk/src/help.rs
+msgid "Extracting never replaces a file without asking"
+msgstr ""
+
+#: crates/septima-gtk/src/help.rs
+msgid "Big batches run a few archives at a time"
+msgstr ""
+
+#: crates/septima-gtk/src/help.rs
+msgid "Compressed tarballs take two steps"
+msgstr ""
+
+#: crates/septima-gtk/src/help.rs
+msgid "Brotli files get a second try"
+msgstr ""
+
+#: crates/septima-gtk/src/help.rs
+msgid "Without encrypted file names, names stay visible"
+msgstr ""
+
+#: crates/septima-gtk/src/help.rs
+msgid "Keep the passwords file"
+msgstr ""
+
+#: crates/septima-gtk/src/progress_row.rs
+msgid "Scanning…"
+msgstr ""
+
+#: crates/septima-gtk/src/progress_row.rs
+msgid "Waiting…"
+msgstr ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "Remove {} leftover file from this archive? These are Mac and Windows extras: __MACOSX folders, .DS_Store, ._ files, Thumbs.db and desktop.ini."
+msgid_plural "Remove {} leftover files from this archive? These are Mac and Windows extras: __MACOSX folders, .DS_Store, ._ files, Thumbs.db and desktop.ini."
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "Delete {} entry from this archive?"
+msgid_plural "Delete {} entries from this archive?"
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "{} item added."
+msgid_plural "{} items added."
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "{} entry deleted."
+msgid_plural "{} entries deleted."
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "Extract {} archive? Each will be extracted into a new folder next to itself."
+msgid_plural "Extract {} archives? Each will be extracted into a new folder next to itself."
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "({} file couldn't be read and will be skipped.)"
+msgid_plural "({} files couldn't be read and will be skipped.)"
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "{} archive is encrypted. Enter its password to extract it."
+msgid_plural "{} archives are encrypted. Enter their password to extract them."
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "{names} and {count} more"
+msgid_plural "{names} and {count} more"
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "Create {} archive? It will be saved next to the item it's made from."
+msgid_plural "Create {} archives? Each will be saved next to the item it's made from."
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "Create {} archive? You'll pick the folder where it and the passwords file are saved."
+msgid_plural "Create {} archives? You'll pick one folder where they and the passwords file are saved."
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "Create {} archive? You'll pick the folder it's saved into."
+msgid_plural "Create {} archives? You'll pick the folder they're saved into."
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "{} file in “{}” has the same name as one in this archive. What should happen to it?"
+msgid_plural "{} files in “{}” have the same names as files in this archive. What should happen to them?"
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "{} of their folders already exists, so files in it could have the same names."
+msgid_plural "{} of their folders already exist, so files in them could have the same names."
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "the write task failed"
+msgstr ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "Choose Archives to Extract"
+msgstr ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "_Extract…"
+msgstr ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "That location can't be read directly."
+msgstr ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "The passwords file couldn't be read:"
+msgstr ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "“{}” is protected. Enter the passwords file's password to open it."
+msgstr ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "Wrong password for this file."
+msgstr ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "The decrypt task failed."
+msgstr ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "This doesn't look like a Nanago passwords file."
+msgstr ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "This passwords file lists no archives."
+msgstr ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "Allow Access to the Folder"
+msgstr ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "Locate the Archives"
+msgstr ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "Choose Folder…"
+msgstr ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "Folder With the Archives"
+msgstr ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "Select All"
+msgstr ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "Delete the archives after extracting"
+msgstr ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "Filter archives…"
+msgstr ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "Choose which archives to extract — each uses its recorded password."
+msgstr ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "Extract From Passwords File"
+msgstr ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "{} of {} selected"
+msgstr ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "These archives are password-protected"
+msgstr ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "Extract Archives"
+msgstr ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "This archive is encrypted. Enter its password to open it."
+msgstr ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "The listing task failed."
+msgstr ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "The password can't be empty."
+msgstr ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "That password didn't work. Try again."
+msgstr ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "The password check failed."
+msgstr ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "Extract To"
+msgstr ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "That folder can't be written to directly."
+msgstr ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "Add to Archive"
+msgstr ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "What do you want to add? Items go to the top level of the archive."
+msgstr ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "Add Folders…"
+msgstr ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "Adding…"
+msgstr ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "This archive is encrypted. Enter its password to make changes."
+msgstr ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "The add task failed."
+msgstr ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "Clean Archive"
+msgstr ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "Delete the archive after extracting"
+msgstr ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "Extract the contents of this archive to the chosen folder?"
+msgstr ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "Extract Archive"
+msgstr ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "Extracting"
+msgstr ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "Extracted to"
+msgstr ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "extracted, but the archive couldn't be deleted"
+msgstr ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "“{}” is encrypted. Enter its password to extract."
+msgstr ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "Couldn't stage the dragged entries:"
+msgstr ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "Some Archives Failed"
+msgstr ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "{running} running, {waiting} waiting"
+msgstr ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "{running} running"
+msgstr ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "the job stopped unexpectedly"
+msgstr ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "Some Archives Had Problems"
+msgstr ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "Password Required"
+msgstr ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "Save Archive"
+msgstr ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "That location can't be written to directly."
+msgstr ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "Create Archives"
+msgstr ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "Save Archives To"
+msgstr ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "Passwords couldn't be generated, so no archives were created."
+msgstr ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "The passwords file couldn't be written, so no archives were created."
+msgstr ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "Passwords file written to"
+msgstr ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "The passwords file couldn't be updated:"
+msgstr ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "Creating"
+msgstr ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "Created"
+msgstr ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "created, but the checksum file couldn't be written"
+msgstr ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "Wrote"
+msgstr ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "Testing"
+msgstr ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "This archive is encrypted. Enter its password to test it."
+msgstr ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "The delete task failed."
+msgstr ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "Rename"
+msgstr ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "New path"
+msgstr ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "Entry renamed."
+msgstr ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "The rename task failed."
+msgstr ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "Restart Nanago to change the language."
+msgstr ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "Restart"
+msgstr ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "Show in Files"
+msgstr ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "Something Went Wrong"
+msgstr ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "No password recorded — check the passwords file"
+msgstr ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "from {}"
+msgstr ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "Not found next to the passwords file"
+msgstr ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "Keep both — the new copies get a number, like report_1.txt"
+msgstr ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "Skip — leave the existing files, and don't extract those"
+msgstr ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "Replace the existing files"
+msgstr ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "The skipped files would be lost with the archive"
+msgstr ""
+
+#: data/io.github.TheKeiki.Nanago.desktop.in.in
+msgid "Archive Manager"
+msgstr ""
+
+#: data/io.github.TheKeiki.Nanago.desktop.in.in
+msgid "Browse, preview and create archives, with the right filename encoding"
+msgstr ""
+
+#: data/io.github.TheKeiki.Nanago.desktop.in.in
+msgid "7z;7-Zip;zip;rar;tar;zstd;brotli;archive;compression;extract;charset;"
+msgstr ""
+
+#: data/io.github.TheKeiki.Nanago.metainfo.xml.in.in
+msgid "Browse, preview and create archives"
+msgstr ""
+
+#: data/io.github.TheKeiki.Nanago.metainfo.xml.in.in
+msgid "Nanago is a GTK frontend for 7-Zip ZS (7zz). It opens ZIP, RAR, 7z and more with a folder tree, a preview pane and a filename charset menu, so archives made with Japanese, Chinese or other legacy encodings show their real names. It also creates archives with modern codecs such as Zstandard, Brotli and Fast-LZMA2."
+msgstr ""
+
+#: data/io.github.TheKeiki.Nanago.metainfo.xml.in.in
+msgid "Nanago is a fork of Septima by Miguel Almanzar."
+msgstr ""
+
+#: data/io.github.TheKeiki.Nanago.metainfo.xml.in.in
+msgid "First release of Nanago, a fork of Septima 0.7.0."
+msgstr ""
+
+#: data/io.github.TheKeiki.Nanago.metainfo.xml.in.in
+msgid "A window like MacZip and WinRAR: a button bar, a list with a folder tree, a preview pane and a status bar."
+msgstr ""
+
+#: data/io.github.TheKeiki.Nanago.metainfo.xml.in.in
+msgid "Preview text and images from inside an archive without extracting everything."
+msgstr ""
+
+#: data/io.github.TheKeiki.Nanago.metainfo.xml.in.in
+msgid "Filename charset menu with autodetection: Shift-JIS, GBK, Big5, Cyrillic and more. Extracted files get readable names."
+msgstr ""
+
+#: data/io.github.TheKeiki.Nanago.metainfo.xml.in.in
+msgid "Password protected archives ask for the password when opened."
+msgstr ""
+
+#: data/io.github.TheKeiki.Nanago.metainfo.xml.in.in
+msgid "Add files, extract only the selection, and clean out __MACOSX, .DS_Store, Thumbs.db and desktop.ini."
+msgstr ""
+
+#: data/io.github.TheKeiki.Nanago.metainfo.xml.in.in
+msgid "Rename and delete are turned off for read-only formats such as RAR."
+msgstr ""
+
+#: data/io.github.TheKeiki.Nanago.metainfo.xml.in.in
+msgid "Interface in English and Spanish."
+msgstr ""
+

@@ -187,7 +187,7 @@ fn run_extract_once(
 }
 
 /// Every regular file that currently exists under `dir` (recursively). Cheap
-/// for Septima's usual extract targets — a fresh or empty destination folder.
+/// for Nanago's usual extract targets — a fresh or empty destination folder.
 fn existing_files(dir: &Path) -> std::collections::HashSet<PathBuf> {
     let mut found = std::collections::HashSet::new();
     collect_files(dir, &mut found);
@@ -415,7 +415,7 @@ mod tests {
         std::fs::remove_dir_all(&dir).unwrap();
     }
 
-    /// The user opens (and Septima is handed) whichever part they picked, not
+    /// The user opens (and Nanago is handed) whichever part they picked, not
     /// the bare base name — e.g. `out.7z.001`. Every sibling part must still
     /// go, not just the one that was opened.
     #[test]

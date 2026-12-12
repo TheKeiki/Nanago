@@ -104,7 +104,7 @@ mod imp {
     use super::*;
 
     #[derive(Default, CompositeTemplate)]
-    #[template(resource = "/io/github/superuser_miguel/Septima/create_dialog.ui")]
+    #[template(resource = "/io/github/TheKeiki/Nanago/create_dialog.ui")]
     pub struct SeptimaCreateDialog {
         #[template_child]
         pub create_button: TemplateChild<gtk::Button>,
@@ -363,12 +363,12 @@ mod imp {
             if !choices.is_empty() {
                 self.encryption_row.set_selected(0);
             }
-            // Labels alone can't carry "opens only in Septima" — the subtitle does.
+            // Labels alone can't carry "opens only in Nanago" — the subtitle does.
             self.update_encryption_subtitle();
         }
 
         /// Subtitle follows the selected cipher, so the honest warning about
-        /// the Septima-only extension is visible exactly when it applies.
+        /// the Nanago-only extension is visible exactly when it applies.
         pub(super) fn update_encryption_subtitle(&self) {
             let choices = encryption_choices(self.current_format().id);
             let idx = self.encryption_row.selected() as usize;

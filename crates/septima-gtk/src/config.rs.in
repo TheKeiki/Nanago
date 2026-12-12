@@ -11,6 +11,6 @@ pub const PROFILE: &str = "@PROFILE@";
 pub const GRESOURCE_PREFIX: &str = "@GRESOURCE_PREFIX@";
 pub const GETTEXT_PACKAGE: &str = "@GETTEXT_PACKAGE@";
 pub const LOCALEDIR: &str = "@LOCALEDIR@";
-/// Directory holding installed resources (septima.gresource). The install
+/// Directory holding installed resources (nanago.gresource). The install
 /// pkgdatadir under Meson; OUT_DIR under a plain `cargo` build.
 pub const PKGDATADIR: &str = "@PKGDATADIR@";

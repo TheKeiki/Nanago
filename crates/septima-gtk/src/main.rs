@@ -1,4 +1,4 @@
-//! Septima — GTK4 / libadwaita frontend for 7-Zip ZS (`7zz`).
+//! Nanago — GTK4 / libadwaita frontend for 7-Zip ZS (`7zz`).
 
 mod about;
 mod archive_view;
@@ -28,7 +28,26 @@ use gtk::{gio, glib};
 
 use crate::window::SeptimaWindow;
 
+/// The interface language the user picked in the Language menu ("en" or
+/// "es"). Without the installed schema (a plain `cargo run`) it stays English.
+fn language_setting() -> String {
+    let has_schema = gio::SettingsSchemaSource::default()
+        .and_then(|source| source.lookup(config::APP_ID, true))
+        .is_some();
+    if has_schema {
+        gio::Settings::new(config::APP_ID).string("language").to_string()
+    } else {
+        "en".to_string()
+    }
+}
+
 fn main() -> glib::ExitCode {
+    // gettext reads LANGUAGE when the text domain is first used, so the
+    // chosen language has to be in place before the setup below.
+    match language_setting().as_str() {
+        "es" => std::env::set_var("LANGUAGE", "es_MX:es"),
+        _ => std::env::set_var("LANGUAGE", "en"),
+    }
     // i18n plumbing from commit one (Kickoff A1). No catalogs exist yet; this
     // just registers the text domain so the Blueprint `_()` strings translate
     // once po/ lands — retrofitting later is miserable.
@@ -41,7 +60,7 @@ fn main() -> glib::ExitCode {
 
     // Load the compiled gresource bundle (window.ui, style.css) from the install
     // dir under Meson, or OUT_DIR under a plain `cargo` build (see build.rs).
-    let gresource_path = format!("{}/septima.gresource", config::PKGDATADIR);
+    let gresource_path = format!("{}/nanago.gresource", config::PKGDATADIR);
     let resource = gio::Resource::load(&gresource_path)
         .unwrap_or_else(|e| panic!("failed to load gresource at {gresource_path}: {e}"));
     gio::resources_register(&resource);
@@ -89,7 +108,47 @@ fn setup_app_actions(app: &adw::Application) {
     let quit = gio::ActionEntry::builder("quit")
         .activate(|app: &adw::Application, _, _| app.quit())
         .build();
-    app.add_action_entries([about, shortcuts, capabilities, quit]);
+    // Language menu: a radio action whose state is the saved language. The new
+    // language shows after a restart, so offer one.
+    let language = gio::SimpleAction::new_stateful(
+        "language",
+        Some(glib::VariantTy::STRING),
+        &language_setting().to_variant(),
+    );
+    language.connect_activate(glib::clone!(
+        #[weak]
+        app,
+        move |action, param| {
+            let Some(lang) = param.and_then(|p| p.str().map(str::to_owned)) else {
+                return;
+            };
+            if gio::SettingsSchemaSource::default()
+                .and_then(|source| source.lookup(config::APP_ID, true))
+                .is_some()
+            {
+                let _ = gio::Settings::new(config::APP_ID).set_string("language", &lang);
+            }
+            action.set_state(&lang.to_variant());
+            window_for(&app).show_restart_toast();
+        }
+    ));
+    app.add_action(&language);
+
+    // Start a fresh copy after this one has quit, so the single-instance
+    // check doesn't hand the new process to the old one.
+    let restart = gio::ActionEntry::builder("restart")
+        .activate(|app: &adw::Application, _, _| {
+            if let Ok(exe) = std::env::current_exe() {
+                let _ = std::process::Command::new("sh")
+                    .arg("-c")
+                    .arg("sleep 1; exec \"$0\"")
+                    .arg(exe)
+                    .spawn();
+            }
+            app.quit();
+        })
+        .build();
+    app.add_action_entries([about, shortcuts, capabilities, quit, restart]);
 }
 
 fn window_for(app: &adw::Application) -> SeptimaWindow {

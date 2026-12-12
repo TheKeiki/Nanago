@@ -1,5 +1,5 @@
-//! Every `7zz` command and switch Septima can send — the source of truth for the
-//! app's "What Septima Can Do" dialog.
+//! Every `7zz` command and switch Nanago can send — the source of truth for the
+//! app's "What Nanago Can Do" dialog.
 //!
 //! The command builders (`add_command`, `extract_command`, …) sit in their own
 //! modules; a test here builds each of them with every option switched on and
@@ -123,7 +123,7 @@ pub const SWITCHES: &[Switch] = &[
     Switch { offered: false, ..s("-aot", Exact, "Rename existing files", "Not offered",
       "Move the files already there to new names, and extract in their place.", Extract) },
     s("-slt", Exact, "Detailed listing", "Opening an archive",
-      "Lists every entry with all its details, which Septima reads to fill the file list.", Extract),
+      "Lists every entry with all its details, which Nanago reads to fill the file list.", Extract),
     s("-so", Exact, "Write to a pipe", "Compressed tarballs",
       "The outer step of a .tar.zst and friends: decompress into a pipe instead of a file.", Extract),
     s("-si", Exact, "Read from a pipe", "Compressed tarballs",
@@ -131,13 +131,13 @@ pub const SWITCHES: &[Switch] = &[
     // Editing and checking
     s("-scrc", Prefix, "Checksum type", "Calculate Checksums",
       "Which digests to compute: CRC32, SHA256, BLAKE3 and the rest.", Edit),
-    // How Septima talks to 7zz
-    s("-bsp1", Exact, "Progress", "Every long job", "Reports progress, which drives Septima's progress bars.", Plumbing),
+    // How Nanago talks to 7zz
+    s("-bsp1", Exact, "Progress", "Every long job", "Reports progress, which drives Nanago's progress bars.", Plumbing),
     s("-bsp2", Exact, "Progress, out of the way", "Compressed tarballs",
       "The same, sent where it doesn't mix with the data in the pipe.", Plumbing),
     s("-bb1", Exact, "File names", "Every long job", "Names each file as it's handled, shown under the progress bar.", Plumbing),
     s("-y", Exact, "No questions", "Every job that writes",
-      "7zz never stops to ask on the command line; Septima asks you in the window instead.", Plumbing),
+      "7zz never stops to ask on the command line; Nanago asks you in the window instead.", Plumbing),
 ];
 
 /// Common switches with no control, for the Advanced field when creating an

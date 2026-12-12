@@ -1,5 +1,16 @@
-data/io.github.superuser_miguel.Septima.desktop.in.in
-data/io.github.superuser_miguel.Septima.metainfo.xml.in.in
+# Files with translatable strings. After editing sources, refresh the catalog
+# with po/update-pot.sh (it handles Rust's line-continued strings).
+data/io.github.TheKeiki.Nanago.desktop.in.in
+data/io.github.TheKeiki.Nanago.metainfo.xml.in.in
+data/ui/archive_view.blp
+data/ui/create_dialog.blp
+data/ui/hash_dialog.blp
+data/ui/progress_row.blp
 data/ui/window.blp
-crates/septima-gtk/src/main.rs
+crates/septima-gtk/src/about.rs
+crates/septima-gtk/src/archive_view.rs
+crates/septima-gtk/src/create_dialog.rs
+crates/septima-gtk/src/hash_dialog.rs
+crates/septima-gtk/src/help.rs
+crates/septima-gtk/src/progress_row.rs
 crates/septima-gtk/src/window.rs

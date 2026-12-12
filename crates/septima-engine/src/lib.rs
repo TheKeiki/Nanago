@@ -1,6 +1,6 @@
 //! # septima-engine
 //!
-//! UI-free core for Septima: spawns and supervises the `7zz` (7-Zip ZS) CLI,
+//! UI-free core for Nanago: spawns and supervises the `7zz` (7-Zip ZS) CLI,
 //! parses `7z l -slt` listings and `-bsp1 -bb1` progress streams.
 //!
 //! ## Boundary

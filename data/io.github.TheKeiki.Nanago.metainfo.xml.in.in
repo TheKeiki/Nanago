@@ -1,44 +1,45 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Copyright 2026 Miguel Almanzar -->
+<!-- Copyright 2026 Keiki. Based on Septima, Copyright 2026 Miguel Almanzar -->
 <component type="desktop-application">
   <id>@app-id@</id>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>GPL-3.0-or-later</project_license>
-  <name>Septima</name>
-  <summary>Browse and create modern-codec 7-Zip archives</summary>
+  <name>Nanago</name>
+  <summary>Browse, preview and create archives</summary>
   <description>
     <p>
-      Septima is a GTK frontend for 7-Zip ZS (7zz) that speaks modern
-      compression codecs — Zstandard, Brotli and Fast-LZMA2 — with a real
-      compression-tuning interface. It is an archive tool, not a file manager.
+      Nanago is a GTK frontend for 7-Zip ZS (7zz). It opens ZIP, RAR, 7z and
+      more with a folder tree, a preview pane and a filename charset menu, so
+      archives made with Japanese, Chinese or other legacy encodings show their
+      real names. It also creates archives with modern codecs such as
+      Zstandard, Brotli and Fast-LZMA2.
+    </p>
+    <p>
+      Nanago is a fork of Septima by Miguel Almanzar.
     </p>
   </description>
   <launchable type="desktop-id">@app-id@.desktop</launchable>
-  <screenshots>
-    <screenshot type="default">
-      <caption>Choosing a modern codec in the Add-to-Archive dialog</caption>
-      <image>https://raw.githubusercontent.com/superuser-miguel/septima/main/docs/screenshots/codec-menu.png</image>
-    </screenshot>
-    <screenshot>
-      <caption>Reactive tuning with a live memory estimate</caption>
-      <image>https://raw.githubusercontent.com/superuser-miguel/septima/main/docs/screenshots/create-dialog.png</image>
-    </screenshot>
-    <screenshot>
-      <caption>Executable optimization, split volumes and encryption</caption>
-      <image>https://raw.githubusercontent.com/superuser-miguel/septima/main/docs/screenshots/create-options.png</image>
-    </screenshot>
-    <screenshot>
-      <caption>Opening an archive</caption>
-      <image>https://raw.githubusercontent.com/superuser-miguel/septima/main/docs/screenshots/welcome.png</image>
-    </screenshot>
-  </screenshots>
-  <url type="homepage">https://github.com/superuser-miguel/septima</url>
-  <url type="bugtracker">https://github.com/superuser-miguel/septima/issues</url>
-  <developer id="io.github.superuser_miguel">
-    <name>Miguel Almanzar</name>
+  <url type="homepage">https://github.com/TheKeiki/Nanago</url>
+  <url type="bugtracker">https://github.com/TheKeiki/Nanago/issues</url>
+  <developer id="io.github.TheKeiki">
+    <name>Keiki</name>
   </developer>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.8.0" date="2026-12-12">
+      <description>
+        <p>First release of Nanago, a fork of Septima 0.7.0.</p>
+        <ul>
+          <li>A window like MacZip and WinRAR: a button bar, a list with a folder tree, a preview pane and a status bar.</li>
+          <li>Preview text and images from inside an archive without extracting everything.</li>
+          <li>Filename charset menu with autodetection: Shift-JIS, GBK, Big5, Cyrillic and more. Extracted files get readable names.</li>
+          <li>Password protected archives ask for the password when opened.</li>
+          <li>Add files, extract only the selection, and clean out __MACOSX, .DS_Store, Thumbs.db and desktop.ini.</li>
+          <li>Rename and delete are turned off for read-only formats such as RAR.</li>
+          <li>Interface in English and Spanish.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.7.0" date="2026-11-24">
       <description>
         <p>Big batches stay under control, and four more ways to encrypt a 7z.</p>

@@ -34,8 +34,26 @@ menu primary_menu {
   }
 
   section {
+    submenu {
+      label: _("_Language");
+
+      item {
+        label: "English";
+        action: "app.language";
+        target: "en";
+      }
+
+      item {
+        label: "Español";
+        action: "app.language";
+        target: "es";
+      }
+    }
+  }
+
+  section {
     item {
-      label: _("_What Septima Can Do");
+      label: _("_What Nanago Can Do");
       action: "app.capabilities";
     }
 
@@ -45,7 +63,7 @@ menu primary_menu {
     }
 
     item {
-      label: _("_About Septima");
+      label: _("_About Nanago");
       action: "app.about";
     }
   }
@@ -56,13 +74,13 @@ template $SeptimaWindow: Adw.ApplicationWindow {
   default-height: 600;
   width-request: 360;
   height-request: 200;
-  title: _("Septima");
+  title: _("Nanago");
 
   content: Adw.ToolbarView {
     [top]
     Adw.HeaderBar {
       title-widget: Adw.WindowTitle window_title {
-        title: _("Septima");
+        title: _("Nanago");
       };
 
       [end]

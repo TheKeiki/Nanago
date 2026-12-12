@@ -1,0 +1,13 @@
+[Desktop Entry]
+Name=@name@
+GenericName=Archive Manager
+Comment=Browse, preview and create archives, with the right filename encoding
+Type=Application
+Exec=nanago %U
+Terminal=false
+Categories=Utility;Archiving;Compression;
+Icon=@app-id@
+StartupNotify=true
+StartupWMClass=@app-id@
+Keywords=7z;7-Zip;zip;rar;tar;zstd;brotli;archive;compression;extract;charset;
+MimeType=application/x-7z-compressed;application/zip;application/vnd.rar;application/x-rar;application/x-tar;application/gzip;application/x-xz;application/zstd;
