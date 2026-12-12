@@ -9,6 +9,7 @@ mod hash_dialog;
 mod help;
 mod job_queue;
 mod preset;
+mod preview;
 mod progress_row;
 #[cfg(feature = "shots")]
 mod shots;
