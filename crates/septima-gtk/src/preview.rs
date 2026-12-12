@@ -77,6 +77,7 @@ pub fn load(
     kind: Kind,
     dir: &Path,
     cancel: &CancelToken,
+    text_charset: Option<&str>,
 ) -> Data {
     if let Err(err) = std::fs::create_dir_all(dir) {
         return Data::Failed(err.to_string());
@@ -87,18 +88,18 @@ pub fn load(
     if let Err(err) = septima_engine::run_extract(&septima_engine::sevenzip_path(), &req, cancel, |_| {}) {
         return Data::Failed(err.to_string());
     }
-    let file = dir.join(&entry.path);
+    let file = dir.join(septima_engine::key_to_os(&entry.path));
     if !file.is_file() {
         return Data::NoPreview;
     }
     match kind {
         Kind::Image => Data::Image(file),
-        Kind::Text => read_text(&file, true),
-        _ => read_text(&file, false),
+        Kind::Text => read_text(&file, true, text_charset),
+        _ => read_text(&file, false, text_charset),
     }
 }
 
-fn read_text(file: &Path, known_text: bool) -> Data {
+fn read_text(file: &Path, known_text: bool, charset: Option<&str>) -> Data {
     let mut buf = Vec::new();
     let read = File::open(file).and_then(|f| f.take(TEXT_MAX_BYTES + 8).read_to_end(&mut buf));
     if let Err(err) = read {
@@ -110,7 +111,7 @@ fn read_text(file: &Path, known_text: bool) -> Data {
     if !utf16 && buf[..buf.len().min(8192)].contains(&0) {
         return Data::NoPreview;
     }
-    match decode_text(&buf, utf16) {
+    match decode_text(&buf, utf16, charset) {
         Some(text) => Data::Text { text, truncated },
         None if known_text => Data::Text { text: String::from_utf8_lossy(&buf).into_owned(), truncated },
         None => Data::NoPreview,
@@ -120,11 +121,15 @@ fn read_text(file: &Path, known_text: bool) -> Data {
 /// UTF-8 (or UTF-16 with a BOM) first, then the legacy encodings, as MacZip
 /// guesses: Shift-JIS (CP932), then Windows-1252. The charset menu will let
 /// the user override this.
-fn decode_text(buf: &[u8], utf16: bool) -> Option<String> {
+fn decode_text(buf: &[u8], utf16: bool, charset: Option<&str>) -> Option<String> {
     if utf16 {
         return convert_to_utf8(buf, "UTF-16");
     }
     let buf = buf.strip_prefix(&[0xEF, 0xBB, 0xBF]).unwrap_or(buf);
+    // A charset picked in the menu wins; if it can't read the file, guess.
+    if let Some(text) = charset.and_then(|cs| convert_to_utf8(buf, cs)) {
+        return Some(text);
+    }
     match std::str::from_utf8(buf) {
         Ok(s) => return Some(s.to_owned()),
         // The 1 MB cut can land inside a character: keep what is whole.

@@ -1,6 +1,126 @@
 using Gtk 4.0;
 using Adw 1;
 
+menu charset_menu {
+  section {
+    item {
+      label: _("Autodetect Charset");
+      action: "charset.set";
+      target: "auto";
+    }
+  }
+
+  section {
+    item {
+      label: _("Unicode (UTF-8)");
+      action: "charset.set";
+      target: "utf8";
+    }
+  }
+
+  section {
+    item {
+      label: _("Japanese (Shift-JIS)");
+      action: "charset.set";
+      target: "sjis";
+    }
+    item {
+      label: _("Japanese (EUC-JP)");
+      action: "charset.set";
+      target: "eucjp";
+    }
+    item {
+      label: _("Chinese Simplified (GBK)");
+      action: "charset.set";
+      target: "gbk";
+    }
+    item {
+      label: _("Chinese Traditional (Big5)");
+      action: "charset.set";
+      target: "big5";
+    }
+    item {
+      label: _("Korean (CP949)");
+      action: "charset.set";
+      target: "korean";
+    }
+  }
+
+  section {
+    item {
+      label: _("Cyrillic (Windows-1251)");
+      action: "charset.set";
+      target: "cp1251";
+    }
+    item {
+      label: _("Cyrillic (DOS, CP866)");
+      action: "charset.set";
+      target: "cp866";
+    }
+    item {
+      label: _("Cyrillic (KOI8-R)");
+      action: "charset.set";
+      target: "koi8r";
+    }
+  }
+
+  section {
+    item {
+      label: _("Central European (Windows-1250)");
+      action: "charset.set";
+      target: "cp1250";
+    }
+    item {
+      label: _("Greek (Windows-1253)");
+      action: "charset.set";
+      target: "cp1253";
+    }
+    item {
+      label: _("Turkish (Windows-1254)");
+      action: "charset.set";
+      target: "cp1254";
+    }
+    item {
+      label: _("Hebrew (Windows-1255)");
+      action: "charset.set";
+      target: "cp1255";
+    }
+    item {
+      label: _("Arabic (Windows-1256)");
+      action: "charset.set";
+      target: "cp1256";
+    }
+    item {
+      label: _("Baltic (Windows-1257)");
+      action: "charset.set";
+      target: "cp1257";
+    }
+    item {
+      label: _("Thai (Windows-874)");
+      action: "charset.set";
+      target: "cp874";
+    }
+    item {
+      label: _("Vietnamese (Windows-1258)");
+      action: "charset.set";
+      target: "cp1258";
+    }
+  }
+
+  section {
+    item {
+      label: _("Western (Windows-1252)");
+      action: "charset.set";
+      target: "cp1252";
+    }
+    item {
+      label: _("Western (DOS, CP437)");
+      action: "charset.set";
+      target: "cp437";
+    }
+  }
+}
+
 template $SeptimaArchiveView: Adw.Bin {
   Gtk.Box {
     orientation: vertical;
@@ -316,6 +436,15 @@ template $SeptimaArchiveView: Adw.Bin {
         xalign: 1;
 
         styles ["dim-label", "caption"]
+      }
+
+      Gtk.MenuButton charset_button {
+        menu-model: charset_menu;
+        direction: up;
+        label: _("Autodetect Charset");
+        tooltip-text: _("Filename Encoding");
+
+        styles ["flat", "caption"]
       }
     }
   }

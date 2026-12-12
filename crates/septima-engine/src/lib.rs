@@ -19,6 +19,7 @@ mod extract;
 mod gpg;
 mod hash;
 mod junk;
+mod keys;
 mod listing;
 mod manifest;
 mod measure;
@@ -32,6 +33,7 @@ pub use command::{list_archive, sevenzip_banner, sevenzip_path};
 pub use compress::{estimate_add_memory, run_add, run_tar_and_compress, CompressionRequest};
 pub use edit::{check_password, run_append, run_delete, run_rename, run_test};
 pub use junk::{find_junk, JunkReport};
+pub use keys::{key_from_bytes, key_from_text, key_to_bytes, key_to_os};
 pub use hash::{hash_algorithms, hash_file, hash_file_progress, write_checksum_file, Digest, HashAlgo};
 pub use error::EngineError;
 pub use extract::{

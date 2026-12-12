@@ -1,6 +1,7 @@
 use std::cell::{Cell, RefCell};
 use std::collections::HashSet;
 use std::path::PathBuf;
+use std::rc::Rc;
 use std::time::Duration;
 
 use adw::subclass::prelude::*;
@@ -9,6 +10,7 @@ use gtk::{gdk, gio, glib, pango, CompositeTemplate, TemplateChild};
 
 use septima_engine::{ArchiveEntry, ArchiveListing};
 
+use crate::charset;
 use crate::entry_object::EntryObject;
 use crate::preview;
 
@@ -54,6 +56,15 @@ mod imp {
         pub on_clean: RefCell<Option<CleanCallback>>,
         /// What Clean would remove from the open archive.
         pub junk: RefCell<septima_engine::JunkReport>,
+        #[template_child]
+        pub charset_button: TemplateChild<gtk::MenuButton>,
+        /// The iconv code the names are shown with; shared with the Name column.
+        pub decoder: Rc<RefCell<String>>,
+        /// Id of the charset menu entry in use (`auto` until the user picks).
+        pub charset_choice: RefCell<String>,
+        pub charset_action: RefCell<Option<gio::SimpleAction>>,
+        /// The listing on screen, to show again under another charset.
+        pub loaded: RefCell<Option<ArchiveListing>>,
         #[template_child]
         pub preview_toggle: TemplateChild<gtk::ToggleButton>,
         #[template_child]
@@ -109,6 +120,22 @@ mod imp {
             // Leftovers of a previous run are disposable.
             let _ = std::fs::remove_dir_all(preview::base_dir());
 
+            // The charset menu: one radio action, `charset.set`, whose state
+            // is the id of the entry in use.
+            self.decoder.replace("UTF-8".to_string());
+            let group = gio::SimpleActionGroup::new();
+            let action = gio::SimpleAction::new_stateful("set", Some(glib::VariantTy::STRING), &"auto".to_variant());
+            let weak = self.obj().downgrade();
+            action.connect_activate(move |_, param| {
+                let id = param.and_then(|p| p.str().map(str::to_owned));
+                if let (Some(view), Some(id)) = (weak.upgrade(), id) {
+                    view.set_charset(&id);
+                }
+            });
+            group.add_action(&action);
+            self.obj().insert_action_group("charset", Some(&group));
+            self.charset_action.replace(Some(action));
+
             // Delete and F2 act on the list only while it has focus, so the
             // same keys keep working in text fields (see about::Scope).
             let keys = gtk::ShortcutController::new();
@@ -126,7 +153,7 @@ mod imp {
             // The model is built per archive in `load`: a tree of rows, not a
             // flat list.
             let view = &*self.column_view;
-            view.append_column(&name_column());
+            view.append_column(&name_column(self.decoder.clone()));
             view.append_column(&text_column(&gettext("Size"), false, |e| glib::format_size(e.size).to_string()));
             view.append_column(&text_column(&gettext("Packed"), false, |e| {
                 e.packed_size.map(|s| glib::format_size(s).to_string()).unwrap_or_default()
@@ -275,6 +302,80 @@ impl SeptimaArchiveView {
     /// Replace the displayed contents with `listing`.
     pub fn load(&self, listing: &ArchiveListing) {
         let imp = self.imp();
+        // Another archive starts over with autodetection; reloading the same
+        // one (after an edit) keeps what the user picked.
+        let same = imp.loaded.borrow().as_ref().is_some_and(|l| l.path == listing.path);
+        if !same {
+            imp.charset_choice.replace("auto".to_string());
+        }
+        self.show_listing_with_charset(listing);
+    }
+
+    /// Show the names under another charset (menu entry `id`).
+    fn set_charset(&self, id: &str) {
+        let imp = self.imp();
+        imp.charset_choice.replace(id.to_string());
+        let listing = imp.loaded.borrow().clone();
+        match listing {
+            Some(listing) => self.show_listing_with_charset(&listing),
+            None => self.sync_charset_menu(),
+        }
+    }
+
+    /// Resolve the charset in use ("auto" guesses it from the names).
+    fn resolve_charset(&self, listing: &ArchiveListing) -> String {
+        let choice = self.imp().charset_choice.borrow().clone();
+        let picked = charset::choice(&choice);
+        if picked.id == "auto" {
+            charset::detect(listing.entries.iter().map(|e| e.path.as_str())).to_string()
+        } else {
+            picked.code.to_string()
+        }
+    }
+
+    fn sync_charset_menu(&self) {
+        let imp = self.imp();
+        let id = imp.charset_choice.borrow().clone();
+        let picked = charset::choice(&id);
+        if let Some(action) = imp.charset_action.borrow().as_ref() {
+            action.set_state(&picked.id.to_variant());
+        }
+        let code = imp.decoder.borrow().clone();
+        let label = if picked.id == "auto" {
+            if code == "UTF-8" {
+                gettext("Autodetect Charset")
+            } else {
+                gettext("Autodetect Charset ({})").replacen("{}", &charset::label_for_code(&code), 1)
+            }
+        } else {
+            gettext(picked.label)
+        };
+        imp.charset_button.set_label(&label);
+    }
+
+    /// The iconv code names are shown with right now.
+    pub fn charset_code(&self) -> String {
+        self.imp().decoder.borrow().clone()
+    }
+
+    /// A key (raw-byte path) as readable text under the charset in use.
+    pub fn decode_path(&self, key: &str) -> String {
+        charset::decode_key(key, &self.imp().decoder.borrow())
+    }
+
+    /// The charset for file contents: only when the user picked one.
+    fn manual_text_charset(&self) -> Option<String> {
+        let id = self.imp().charset_choice.borrow().clone();
+        let code = charset::choice(&id).code;
+        (!code.is_empty()).then(|| code.to_string())
+    }
+
+    fn show_listing_with_charset(&self, listing: &ArchiveListing) {
+        let imp = self.imp();
+        imp.loaded.replace(Some(listing.clone()));
+        let code = self.resolve_charset(listing);
+        imp.decoder.replace(code);
+        self.sync_charset_menu();
         // Folders come from the paths (7zz lists them late, or not at all), so
         // build the tree and give GTK one level at a time.
         let nodes = septima_engine::build_tree(&listing.entries);
@@ -517,11 +618,14 @@ impl SeptimaArchiveView {
         imp.preview_cancel.replace(Some(token.clone()));
         let dir = preview::base_dir().join(format!("p-{generation}-{}", glib::monotonic_time()));
         imp.preview_dir.replace(Some(dir.clone()));
+        let text_charset = self.manual_text_charset();
         let weak = self.downgrade();
         glib::spawn_future_local(async move {
             let job = entry.clone();
-            let result =
-                gio::spawn_blocking(move || preview::load(&archive, password, &job, kind, &dir, &token)).await;
+            let result = gio::spawn_blocking(move || {
+                preview::load(&archive, password, &job, kind, &dir, &token, text_charset.as_deref())
+            })
+            .await;
             let Some(view) = weak.upgrade() else { return };
             if view.imp().preview_gen.get() != generation {
                 return;
@@ -560,7 +664,7 @@ impl SeptimaArchiveView {
     fn show_info(&self, entry: &ArchiveEntry, folder_files: Option<usize>, note: Option<String>) {
         let imp = self.imp();
         let page = &imp.info_page;
-        page.set_title(septima_engine::name_of(&entry.path));
+        page.set_title(&self.decode_path(septima_engine::name_of(&entry.path)));
         page.set_icon_name(Some(if entry.is_dir { "folder-symbolic" } else { "text-x-generic-symbolic" }));
         let mut lines: Vec<String> = Vec::new();
         if let Some(note) = note {
@@ -643,7 +747,7 @@ fn entry_of(item: &gtk::ListItem) -> Option<EntryObject> {
 
 /// The Name column: an expander for folders, an icon, and the entry's own
 /// name (its last path component) rather than the whole path.
-fn name_column() -> gtk::ColumnViewColumn {
+fn name_column(decoder: Rc<RefCell<String>>) -> gtk::ColumnViewColumn {
     let factory = gtk::SignalListItemFactory::new();
     factory.connect_setup(|_, item| {
         let item = item.downcast_ref::<gtk::ListItem>().unwrap();
@@ -659,7 +763,7 @@ fn name_column() -> gtk::ColumnViewColumn {
         expander.set_child(Some(&content));
         item.set_child(Some(&expander));
     });
-    factory.connect_bind(|_, item| {
+    factory.connect_bind(move |_, item| {
         let item = item.downcast_ref::<gtk::ListItem>().unwrap();
         let Some(row) = item.item().and_downcast::<gtk::TreeListRow>() else {
             return;
@@ -673,8 +777,9 @@ fn name_column() -> gtk::ColumnViewColumn {
         let icon = content.first_child().and_downcast::<gtk::Image>().unwrap();
         let label = icon.next_sibling().and_downcast::<gtk::Label>().unwrap();
         let entry = obj.entry();
-        label.set_label(septima_engine::name_of(&entry.path));
-        label.set_tooltip_text(Some(&entry.path));
+        let code = decoder.borrow();
+        label.set_label(&charset::decode_key(septima_engine::name_of(&entry.path), &code));
+        label.set_tooltip_text(Some(&charset::decode_key(&entry.path, &code)));
         icon.set_icon_name(Some(if entry.is_dir {
             "folder-symbolic"
         } else {

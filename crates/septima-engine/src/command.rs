@@ -155,7 +155,8 @@ fn list_archive_once(
         .output()
         .map_err(EngineError::Spawn)?;
 
-    let stdout = String::from_utf8_lossy(&output.stdout);
+    // Names stay raw bytes (see keys.rs); the rest of the output is ASCII.
+    let stdout = crate::keys::key_from_bytes(&output.stdout);
 
     if !output.status.success() {
         let stderr = String::from_utf8_lossy(&output.stderr);
@@ -232,7 +233,7 @@ fn list_compressed_tar_once(
         });
     }
 
-    let mut listing = parse_listing(&String::from_utf8_lossy(&output.stdout));
+    let mut listing = parse_listing(&crate::keys::key_from_bytes(&output.stdout));
     listing.path = archive.to_path_buf();
     Ok(listing)
 }

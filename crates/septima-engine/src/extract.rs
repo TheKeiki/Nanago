@@ -69,7 +69,7 @@ pub struct ExtractRequest {
     pub dest_dir: PathBuf,
     pub password: Option<String>,
     pub overwrite: OverwriteMode,
-    /// In-archive paths to extract; empty = everything. A directory entry
+    /// In-archive paths (as listed: raw-byte keys, see `keys`) to extract; empty = everything. A directory entry
     /// extracts its whole subtree (7-Zip prefix semantics). Drives drag-out.
     pub entries: Vec<String>,
 }
@@ -146,7 +146,10 @@ pub(crate) fn extract_command(sevenzip: &Path, req: &ExtractRequest, extra: Opti
     if let Some(password) = &req.password {
         cmd.arg(format!("-p{password}"));
     }
-    cmd.args(extra).arg("--").arg(&req.archive).args(&req.entries);
+    cmd.args(extra)
+        .arg("--")
+        .arg(&req.archive)
+        .args(req.entries.iter().map(|e| crate::keys::key_to_os(e)));
     cmd
 }
 
@@ -259,7 +262,7 @@ pub(crate) fn untar_command(sevenzip: &Path, req: &ExtractRequest) -> Command {
         .arg(format!("-o{}", req.dest_dir.display()))
         // Subset selection applies to the inner tar; with -si the non-option
         // args are entry patterns, not an archive name.
-        .args(&req.entries);
+        .args(req.entries.iter().map(|e| crate::keys::key_to_os(e)));
     cmd
 }
 

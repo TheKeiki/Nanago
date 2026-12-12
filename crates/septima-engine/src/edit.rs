@@ -76,7 +76,11 @@ pub(crate) fn check_password_command(
     password: &str,
 ) -> Command {
     let mut cmd = Command::new(sevenzip);
-    cmd.arg("t").arg(format!("-p{password}")).arg("--").arg(archive).arg(entry);
+    cmd.arg("t")
+        .arg(format!("-p{password}"))
+        .arg("--")
+        .arg(archive)
+        .arg(crate::keys::key_to_os(entry));
     cmd
 }
 
@@ -153,7 +157,7 @@ pub(crate) fn delete_command(sevenzip: &Path, archive: &Path, entries: &[String]
     }
     cmd.arg("--").arg(archive);
     for entry in entries {
-        cmd.arg(entry);
+        cmd.arg(crate::keys::key_to_os(entry));
     }
     cmd
 }
@@ -172,7 +176,7 @@ pub(crate) fn rename_command(
     }
     cmd.arg("--").arg(archive);
     for (old, new) in renames {
-        cmd.arg(old).arg(new);
+        cmd.arg(crate::keys::key_to_os(old)).arg(crate::keys::key_to_os(new));
     }
     cmd
 }

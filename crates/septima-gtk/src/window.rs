@@ -1184,6 +1184,32 @@ impl SeptimaWindow {
         self.start_extract_entries(archive, dest, password, overwrite, delete_after, batch, Vec::new());
     }
 
+    /// For a legacy-encoded archive that is open: the raw-byte paths about to
+    /// be extracted and the charset to rename them with afterwards, so files
+    /// land with readable names. `None` when there's nothing to fix.
+    fn name_fix_plan(&self, archive: &Path, entries: &[String]) -> Option<(Vec<String>, String)> {
+        let imp = self.imp();
+        if imp.archive_path.borrow().as_deref() != Some(archive) {
+            return None;
+        }
+        let code = imp.archive_view.charset_code();
+        if code == "UTF-8" {
+            return None;
+        }
+        let keys: Vec<String> = imp
+            .archive_files
+            .borrow()
+            .iter()
+            .filter(|f| {
+                !f.is_ascii()
+                    && (entries.is_empty()
+                        || entries.iter().any(|e| *f == e || f.starts_with(&format!("{}/", e.trim_end_matches('/')))))
+            })
+            .cloned()
+            .collect();
+        (!keys.is_empty()).then_some((keys, code))
+    }
+
     /// Like [`start_extract`], but only `entries` (empty = everything).
     #[allow(clippy::too_many_arguments)]
     fn start_extract_entries(
@@ -1216,11 +1242,17 @@ impl SeptimaWindow {
             entries: entries.clone(),
         };
 
+        let fix_names = self.name_fix_plan(&archive, &entries);
         let ticket = self.submit_job(&row, 1, move || {
             std::thread::spawn(move || {
                 let result = septima_engine::run_extract(&sevenzip, &req, &cancel, |p| {
                     let _ = sender.send_blocking(Job::Progress(p.clone()));
                 });
+                if result.is_ok() {
+                    if let Some((keys, code)) = &fix_names {
+                        crate::charset::fix_names(&req.dest_dir, keys, code);
+                    }
+                }
                 let _ = sender.send_blocking(Job::Done(result));
             });
         });
@@ -1333,6 +1365,7 @@ impl SeptimaWindow {
         let password = self.imp().archive_password.borrow().clone();
         let dest = drag_staging_base().join(format!("drag-{}", glib::monotonic_time()));
         std::fs::create_dir_all(&dest).ok()?;
+        let req_archive = archive.clone();
         let mut req = ExtractRequest::new(archive, dest.clone());
         req.password = password;
         req.entries = entries.clone();
@@ -1344,8 +1377,15 @@ impl SeptimaWindow {
         );
         match outcome {
             Ok(()) => {
-                let staged: Vec<PathBuf> =
-                    entries.iter().map(|e| dest.join(e)).filter(|p| p.exists()).collect();
+                let code = self.imp().archive_view.charset_code();
+                if let Some((keys, code)) = self.name_fix_plan(&req_archive, &entries) {
+                    crate::charset::fix_names(&dest, &keys, &code);
+                }
+                let staged: Vec<PathBuf> = entries
+                    .iter()
+                    .map(|e| dest.join(crate::charset::decoded_rel_path(e, &code)))
+                    .filter(|p| p.exists())
+                    .collect();
                 (!staged.is_empty()).then_some(staged)
             }
             Err(err) => {
@@ -2220,16 +2260,20 @@ impl SeptimaWindow {
         dialog.set_default_response(Some("rename"));
         dialog.set_close_response("cancel");
 
+        // The entry shows the readable name; what is renamed is the raw path.
+        let shown = self.imp().archive_view.decode_path(&old_path);
         let entry = adw::EntryRow::builder()
             .title(gettext("New path"))
-            .text(old_path.as_str())
+            .text(shown.as_str())
             .build();
         dialog.set_extra_child(Some(&entry));
 
         let window = self.clone();
         dialog.connect_response(None, move |_, response| {
-            let new_path = entry.text().to_string();
-            if response == "rename" && !new_path.is_empty() && new_path != old_path {
+            let new_text = entry.text().to_string();
+            if response == "rename" && !new_text.is_empty() && new_text != shown {
+                // Typed text is stored as UTF-8, whatever the other names use.
+                let new_path = septima_engine::key_from_text(&new_text);
                 window.run_rename_job(archive.clone(), password.clone(), old_path.clone(), new_path);
             }
         });
@@ -2772,7 +2816,7 @@ impl ClashChoice {
 fn count_clashes(dest: &Path, files: &[String]) -> usize {
     files
         .iter()
-        .filter(|f| dest.join(f.trim_start_matches('/')).symlink_metadata().is_ok())
+        .filter(|f| dest.join(septima_engine::key_to_os(f.trim_start_matches('/'))).symlink_metadata().is_ok())
         .count()
 }
 
