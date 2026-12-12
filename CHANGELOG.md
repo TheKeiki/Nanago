@@ -36,6 +36,12 @@ First release of Nanago, a fork of Septima 0.7.0.
   then Latin-1). Shift-JIS, EUC-JP, GBK, Big5, CP949, Cyrillic, Greek,
   Turkish, Hebrew, Arabic, Baltic, Thai, Vietnamese and Western sets are
   offered. Extracted files and dragged-out entries get readable names.
+- **Password-protected archives ask first** — an encrypted ZIP or RAR asks
+  for the password as soon as you open it, and checks it against the smallest
+  encrypted file without extracting anything. A wrong password asks again.
+  Cancel still opens the archive locked: the file names are browsable, a
+  banner offers *Unlock*, and previews, extraction and drag-out wait for the
+  password.
 - **Add, extract the selection, clean** — add files and folders to an
   existing archive, extract only what is selected, and remove `__MACOSX`,
   `.DS_Store`, `._` files, `Thumbs.db` and `desktop.ini`. Rename and delete
