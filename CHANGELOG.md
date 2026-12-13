@@ -11,12 +11,8 @@ A new icon, and tidier wording.
 
 - **New icon** — Nanago has its own icon, and the start page shows it instead
   of the generic package symbol. The development build has an orange badge.
-- **Shorter Spanish labels** — *Abrir archivo*, *Nuevo comprimido*, *Extraer
-  varios archivos*, *Añadir* in place of *Agregar*, and *fichero* wherever it
-  said *entrada* (rename, delete, selection counts, toasts).
-- **About: Septima as the base** — the legal section now reads *Based on
-  Septima* and no longer repeats the GPL no-warranty notice, which applies to
-  Nanago's own distribution.
+- **Spanish Translation** — Corrections to the Spanish Translation
+- **Legal Section** — Changes to the Legal Section with reference to the original Septima proyect and it's author
 
 ## 0.9.0 — 2026-12-12
 
