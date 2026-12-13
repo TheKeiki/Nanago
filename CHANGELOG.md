@@ -5,6 +5,19 @@ What changed in each release of Nanago, newest first. Nanago is a fork of
 entries up to 0.7.0 are Septima's own history. The same notes, in shorter
 form, are in the app's About window.
 
+## 0.9.1 — 2026-12-13
+
+A new icon, and tidier wording.
+
+- **New icon** — Nanago has its own icon, and the start page shows it instead
+  of the generic package symbol. The development build has an orange badge.
+- **Shorter Spanish labels** — *Abrir archivo*, *Nuevo comprimido*, *Extraer
+  varios archivos*, *Añadir* in place of *Agregar*, and *fichero* wherever it
+  said *entrada* (rename, delete, selection counts, toasts).
+- **About: Septima as the base** — the legal section now reads *Based on
+  Septima* and no longer repeats the GPL no-warranty notice, which applies to
+  Nanago's own distribution.
+
 ## 0.9.0 — 2026-12-12
 
 Archives with encrypted file names open without the password.

@@ -32,11 +32,15 @@ pub fn show_about(parent: &impl IsA<gtk::Widget>) {
         Some(&gettext("Fork of Septima by")),
         &["Miguel Almanzar https://github.com/superuser-miguel"],
     );
+    // Custom text, not `Gpl30`: the stock GPL notice ("comes with absolutely no
+    // warranty") is Nanago's to give, since Septima itself isn't distributed here.
     about.add_legal_section(
-        "Septima",
+        &gettext("Based on Septima"),
         Some("© 2026 Miguel Almanzar"),
-        gtk::License::Gpl30,
-        None,
+        gtk::License::Custom,
+        Some(&gettext(
+            "Licensed under the GNU General Public License, version 3 or later.",
+        )),
     );
     about.add_credit_section(
         Some(&gettext("Built on")),

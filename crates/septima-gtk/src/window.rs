@@ -80,6 +80,8 @@ mod imp {
         #[template_child]
         pub toast_overlay: TemplateChild<adw::ToastOverlay>,
         #[template_child]
+        pub status_page: TemplateChild<adw::StatusPage>,
+        #[template_child]
         pub archive_view: TemplateChild<SeptimaArchiveView>,
         /// Shown while the open archive is encrypted and its password was not
         /// given: names only, no drag-out.
@@ -156,6 +158,24 @@ mod imp {
             self.parent_constructed();
             if crate::config::PROFILE == "Devel" {
                 self.obj().add_css_class("devel");
+            }
+
+            // The start page shows the app's own icon. Not found when running
+            // straight from `cargo run` (nothing installed): the stock symbolic
+            // icon from the template stays.
+            if let Some(display) = gtk::gdk::Display::default() {
+                let theme = gtk::IconTheme::for_display(&display);
+                if theme.has_icon(crate::config::APP_ID) {
+                    let icon = theme.lookup_icon(
+                        crate::config::APP_ID,
+                        &[],
+                        128,
+                        self.obj().scale_factor(),
+                        gtk::TextDirection::None,
+                        gtk::IconLookupFlags::empty(),
+                    );
+                    self.status_page.set_paintable(Some(&icon));
+                }
             }
 
             let checksums = gio::ActionEntry::builder("checksums")

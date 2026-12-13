@@ -26,6 +26,16 @@
   </developer>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.9.1" date="2026-12-13">
+      <description>
+        <p>A new icon, and shorter button names.</p>
+        <ul>
+          <li>The start page shows the new Nanago icon.</li>
+          <li>The Spanish interface says files (ficheros) where it used to say entries, and Add as Añadir.</li>
+          <li>The legal section lists Septima as the base project, without a second no-warranty notice.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.9.0" date="2026-12-12">
       <description>
         <p>Archives with encrypted file names can be opened without the password.</p>

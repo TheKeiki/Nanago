@@ -1274,3 +1274,27 @@ msgstr ""
 msgid "A wrong password now says so when the file names are encrypted."
 msgstr ""
 
+
+#: crates/septima-gtk/src/about.rs
+msgid "Based on Septima"
+msgstr ""
+
+#: crates/septima-gtk/src/about.rs
+msgid "Licensed under the GNU General Public License, version 3 or later."
+msgstr ""
+
+#: data/io.github.TheKeiki.Nanago.metainfo.xml.in.in
+msgid "A new icon, and shorter button names."
+msgstr ""
+
+#: data/io.github.TheKeiki.Nanago.metainfo.xml.in.in
+msgid "The start page shows the new Nanago icon."
+msgstr ""
+
+#: data/io.github.TheKeiki.Nanago.metainfo.xml.in.in
+msgid "The Spanish interface says files (ficheros) where it used to say entries, and Add as Añadir."
+msgstr ""
+
+#: data/io.github.TheKeiki.Nanago.metainfo.xml.in.in
+msgid "The legal section lists Septima as the base project, without a second no-warranty notice."
+msgstr ""
