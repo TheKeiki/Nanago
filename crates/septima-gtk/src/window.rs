@@ -363,7 +363,9 @@ impl SeptimaWindow {
     /// A single file opens for browsing (unchanged); two or more trigger a
     /// batch-extract flow instead — one at a time isn't what someone picking
     /// several archives at once wants.
-    fn open_or_batch_extract(&self, mut files: Vec<gio::File>) {
+    fn open_or_batch_extract(&self, files: Vec<gio::File>) {
+        // Every part of one split archive picked together is a single archive.
+        let mut files = collapse_volume_parts(files);
         match files.len() {
             0 => {}
             1 => self.open_file(files.remove(0)),
@@ -395,7 +397,44 @@ impl SeptimaWindow {
             self.open_manifest(path);
             return;
         }
+        // Any part of a split archive opens the whole set, from its first
+        // part. A part missing from the middle is reported right away.
+        let path = match septima_engine::volume_set(&path) {
+            Some(set) => {
+                if let Some(missing) = &set.gap {
+                    self.show_missing_part(missing, None);
+                    return;
+                }
+                set.open_path
+            }
+            None => path,
+        };
         self.load_archive(path, None);
+    }
+
+    /// Say which part of a split archive is missing. `detail` is the engine's
+    /// own message when this follows a failed open (the part is then only a
+    /// likely cause), `None` when the part is known to be absent.
+    fn show_missing_part(&self, part: &Path, detail: Option<&str>) {
+        let name = file_name(part);
+        let message = if detail.is_some() {
+            gettext(
+                "Nanago couldn't open this archive. It is split into several \
+                 parts and the part “{}” may be missing. Keep all the parts in \
+                 the same folder, then open it again.",
+            )
+        } else {
+            gettext(
+                "The part “{}” is missing. This archive is split into several \
+                 parts — keep all of them in the same folder, then open it again.",
+            )
+        }
+        .replacen("{}", &name, 1);
+        let message = match detail {
+            Some(detail) => format!("{message}\n\n{detail}"),
+            None => message,
+        };
+        self.show_alert(&gettext("Missing Part"), &message);
     }
 
     // --- Passwords-file (manifest) decrypt ----------------------------------
@@ -719,6 +758,7 @@ impl SeptimaWindow {
     /// one password prompt for any encrypted leftovers and one summary at the
     /// end (see `finish_batch`).
     fn confirm_batch_extract(&self, files: Vec<gio::File>) {
+        let files = collapse_volume_parts(files);
         let skipped = files.len();
         let archives: Vec<PathBuf> = files
             .into_iter()
@@ -876,7 +916,14 @@ impl SeptimaWindow {
                         move || cancelled.show_names_locked(path.clone()),
                     );
                 }
-                Ok(Err(err)) => window.show_error(&err.to_string()),
+                Ok(Err(err)) => {
+                    // A split archive whose next part isn't there fails with
+                    // a message that names nothing; say which part to look for.
+                    match septima_engine::volume_set(&path).filter(|set| !set.next.exists()) {
+                        Some(set) => window.show_missing_part(&set.next, Some(&err.to_string())),
+                        None => window.show_error(&err.to_string()),
+                    }
+                }
                 Err(_) => window.show_toast(&gettext("The listing task failed.")),
             }
         });
@@ -2661,6 +2708,26 @@ fn compress_run(jobs: usize) -> Option<Rc<RefCell<BatchRun>>> {
 /// path the host sees — so even a plain-URI receiver can read the files.
 fn drag_staging_base() -> PathBuf {
     glib::user_cache_dir().join("nanago-dnd")
+}
+
+/// `files` with each part of a split archive replaced by the file 7zz opens
+/// (its first part), and repeats dropped. Files without a local path stay.
+fn collapse_volume_parts(files: Vec<gio::File>) -> Vec<gio::File> {
+    let mut seen: std::collections::HashSet<PathBuf> = std::collections::HashSet::new();
+    files
+        .into_iter()
+        .filter_map(|file| match file.path() {
+            Some(path) => {
+                let open = septima_engine::volume_set(&path).map(|set| set.open_path);
+                let kept = open.clone().unwrap_or_else(|| path.clone());
+                seen.insert(kept).then(|| match open {
+                    Some(open) => gio::File::for_path(open),
+                    None => file,
+                })
+            }
+            None => Some(file),
+        })
+        .collect()
 }
 
 /// Whether `path` sits under the document portal's FUSE mount

@@ -1176,6 +1176,28 @@ msgid "Show in Files"
 msgstr "Mostrar en Archivos"
 
 #: crates/septima-gtk/src/window.rs
+msgid ""
+"Nanago couldn't open this archive. It is split into several parts and the "
+"part “{}” may be missing. Keep all the parts in the same folder, then open "
+"it again."
+msgstr ""
+"Nanago no pudo abrir este comprimido. Está dividido en varias partes y es "
+"posible que falte la parte «{}». Deja todas las partes en la misma carpeta y "
+"vuelve a abrirlo."
+
+#: crates/septima-gtk/src/window.rs
+msgid ""
+"The part “{}” is missing. This archive is split into several parts — keep all "
+"of them in the same folder, then open it again."
+msgstr ""
+"Falta la parte «{}». Este comprimido está dividido en varias partes: deja "
+"todas en la misma carpeta y vuelve a abrirlo."
+
+#: crates/septima-gtk/src/window.rs
+msgid "Missing Part"
+msgstr "Falta una parte"
+
+#: crates/septima-gtk/src/window.rs
 msgid "Something Went Wrong"
 msgstr "Algo salió mal"
 

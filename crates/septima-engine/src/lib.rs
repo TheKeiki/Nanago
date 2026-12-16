@@ -27,6 +27,7 @@ mod progress;
 mod supervise;
 pub mod switches;
 mod tree;
+mod volumes;
 
 pub use capabilities::{filters, formats, stream_extension, Codec, Filter, Format};
 pub use command::{list_archive, sevenzip_banner, sevenzip_path};
@@ -49,6 +50,7 @@ pub use manifest::{
 pub use measure::{measure_selection, Selection};
 pub use progress::ExtractProgress;
 pub use tree::{build_tree, count_folders, name_of, prune_nested, TreeNode};
+pub use volumes::{collapse_volume_sets, volume_set, VolumeSet};
 
 /// The `7zz` binary this engine drives by default (resolved via `PATH`).
 pub const SEVENZIP_BIN: &str = "7zz";
