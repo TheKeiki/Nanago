@@ -556,7 +556,7 @@ msgid "Name"
 msgstr ""
 
 #: crates/septima-gtk/src/archive_view.rs
-msgid "Archive {} (original {})"
+msgid "Archive {} (original {}) with a total of {} and {}"
 msgstr ""
 
 #: crates/septima-gtk/src/create_dialog.rs
@@ -1297,4 +1297,20 @@ msgstr ""
 
 #: data/io.github.TheKeiki.Nanago.metainfo.xml.in.in
 msgid "The legal section lists Septima as the base project, without a second no-warranty notice."
+msgstr ""
+
+#: data/io.github.TheKeiki.Nanago.metainfo.xml.in.in
+msgid "A simpler icon and a tidier status bar."
+msgstr ""
+
+#: data/io.github.TheKeiki.Nanago.metainfo.xml.in.in
+msgid "A new, simpler purple icon."
+msgstr ""
+
+#: data/io.github.TheKeiki.Nanago.metainfo.xml.in.in
+msgid "The status bar is centred, with a single | between the archive summary and the selection."
+msgstr ""
+
+#: data/io.github.TheKeiki.Nanago.metainfo.xml.in.in
+msgid "The charset button reads \"Codificación automática\" in Spanish."
 msgstr ""

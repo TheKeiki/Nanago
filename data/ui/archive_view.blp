@@ -423,19 +423,30 @@ template $SeptimaArchiveView: Adw.Bin {
     Gtk.Box {
       styles ["toolbar"]
 
-      Gtk.Label status_label {
-        xalign: 0;
+      // Archive summary, a "|" and the selection, centred in the room the
+      // charset button leaves.
+      Gtk.Box {
         hexpand: true;
-        ellipsize: end;
-        selectable: true;
+        halign: center;
+        spacing: 10;
 
-        styles ["dim-label", "caption"]
-      }
+        Gtk.Label status_label {
+          ellipsize: end;
+          selectable: true;
 
-      Gtk.Label selection_label {
-        xalign: 1;
+          styles ["dim-label", "caption"]
+        }
 
-        styles ["dim-label", "caption"]
+        Gtk.Label selection_separator {
+          label: "|";
+          visible: false;
+
+          styles ["dim-label", "caption"]
+        }
+
+        Gtk.Label selection_label {
+          styles ["dim-label", "caption"]
+        }
       }
 
       Gtk.MenuButton charset_button {

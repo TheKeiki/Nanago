@@ -42,6 +42,8 @@ mod imp {
         #[template_child]
         pub selection_label: TemplateChild<gtk::Label>,
         #[template_child]
+        pub selection_separator: TemplateChild<gtk::Label>,
+        #[template_child]
         pub column_view: TemplateChild<gtk::ColumnView>,
         #[template_child]
         pub delete_button: TemplateChild<gtk::Button>,
@@ -472,6 +474,8 @@ impl SeptimaArchiveView {
     fn refresh_selection_status(&self) {
         let unique = self.selected_unique();
         let label = &self.imp().selection_label;
+        let separator = &self.imp().selection_separator;
+        separator.set_visible(!unique.is_empty());
         if unique.is_empty() {
             label.set_label("");
             return;
@@ -480,8 +484,8 @@ impl SeptimaArchiveView {
         let files: usize = unique.iter().map(|(_, _, files)| *files).sum();
         label.set_label(
             &gettext("Selected {} ({})")
-                .replacen("{}", &ngettext_files(files), 1)
-                .replacen("{}", &glib::format_size(size), 1),
+                .replacen("{}", &glib::format_size(size), 1)
+                .replacen("{}", &ngettext_files(files), 1),
         );
     }
 
@@ -852,12 +856,9 @@ fn ngettext_folders(n: usize) -> String {
 /// Status bar, left side: "Archive 1.2 MB (original 3.4 MB) · 12 files · 3 folders".
 fn status_text(listing: &ArchiveListing, folders: usize) -> String {
     let on_disk = std::fs::metadata(&listing.path).map(|m| m.len()).unwrap_or(0);
-    format!(
-        "{} · {} · {}",
-        gettext("Archive {} (original {})")
-            .replacen("{}", &glib::format_size(on_disk), 1)
-            .replacen("{}", &glib::format_size(listing.total_size()), 1),
-        ngettext_files(listing.file_count()),
-        ngettext_folders(folders),
-    )
+    gettext("Archive {} (original {}) with a total of {} and {}")
+        .replacen("{}", &glib::format_size(on_disk), 1)
+        .replacen("{}", &glib::format_size(listing.total_size()), 1)
+        .replacen("{}", &ngettext_files(listing.file_count()), 1)
+        .replacen("{}", &ngettext_folders(folders), 1)
 }

@@ -26,6 +26,16 @@
   </developer>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.9.2" date="2026-12-16">
+      <description>
+        <p>A simpler icon and a tidier status bar.</p>
+        <ul>
+          <li>A new, simpler purple icon.</li>
+          <li>The status bar is centred, with a single | between the archive summary and the selection.</li>
+          <li>The charset button reads "Codificación automática" in Spanish.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.9.1" date="2026-12-13">
       <description>
         <p>A new icon, and shorter button names.</p>

@@ -17,7 +17,7 @@ msgstr ""
 
 #: crates/septima-gtk/src/archive_view.rs data/ui/archive_view.blp
 msgid "Autodetect Charset"
-msgstr "Detectar codificación automáticamente"
+msgstr "Codificación automática"
 
 #: data/ui/archive_view.blp
 msgid "Unicode (UTF-8)"
@@ -537,11 +537,11 @@ msgstr "No se encontraron archivos basura"
 
 #: crates/septima-gtk/src/archive_view.rs
 msgid "Autodetect Charset ({})"
-msgstr "Detectar codificación automáticamente ({})"
+msgstr "Codificación automática ({})"
 
 #: crates/septima-gtk/src/archive_view.rs
 msgid "Selected {} ({})"
-msgstr "Seleccionado: {} ({})"
+msgstr "Seleccionado {} ({})"
 
 #: crates/septima-gtk/src/archive_view.rs
 msgid "The preview task failed."
@@ -560,8 +560,8 @@ msgid "Name"
 msgstr "Nombre"
 
 #: crates/septima-gtk/src/archive_view.rs
-msgid "Archive {} (original {})"
-msgstr "Archivo comprimido: {} (original: {})"
+msgid "Archive {} (original {}) with a total of {} and {}"
+msgstr "Archivo {} (original {}) con un total de {} y {}"
 
 #: crates/septima-gtk/src/create_dialog.rs
 msgid "Plain JSON"
@@ -1302,3 +1302,19 @@ msgstr "La interfaz en español dice ficheros donde decía entradas, y Añadir e
 #: data/io.github.TheKeiki.Nanago.metainfo.xml.in.in
 msgid "The legal section lists Septima as the base project, without a second no-warranty notice."
 msgstr "La sección legal indica a Septima como proyecto base, sin un segundo aviso de falta de garantía."
+
+#: data/io.github.TheKeiki.Nanago.metainfo.xml.in.in
+msgid "A simpler icon and a tidier status bar."
+msgstr "Un ícono más simple y una barra de estado más ordenada."
+
+#: data/io.github.TheKeiki.Nanago.metainfo.xml.in.in
+msgid "A new, simpler purple icon."
+msgstr "Un ícono nuevo, más simple y morado."
+
+#: data/io.github.TheKeiki.Nanago.metainfo.xml.in.in
+msgid "The status bar is centred, with a single | between the archive summary and the selection."
+msgstr "La barra de estado está centrada, con un solo | entre el resumen del archivo y la selección."
+
+#: data/io.github.TheKeiki.Nanago.metainfo.xml.in.in
+msgid "The charset button reads \"Codificación automática\" in Spanish."
+msgstr "El botón de codificación dice «Codificación automática» en español."
