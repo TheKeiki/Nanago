@@ -1532,12 +1532,7 @@ impl SeptimaWindow {
         let mut req = ExtractRequest::new(archive, dest.clone());
         req.password = password;
         req.entries = entries.clone();
-        let outcome = septima_engine::run_extract(
-            &septima_engine::sevenzip_path(),
-            &req,
-            &septima_engine::new_cancel_token(),
-            |_| {},
-        );
+        let outcome = self.run_extract_keeping_ui_alive(req)?;
         crate::drag_provider::log(&format!("extract_for_drag: 7zz finished, ok={}", outcome.is_ok()));
         match outcome {
             Ok(()) => {
@@ -1561,6 +1556,57 @@ impl SeptimaWindow {
                 None
             }
         }
+    }
+
+    /// Run `req` on a worker thread while the caller waits. The drop handler
+    /// that asks for the dragged files can't return before they exist, but
+    /// blocking the main loop that long freezes the window and hides any
+    /// message — so the loop keeps turning here, and an "Extracting…" toast
+    /// appears once the wait is noticeable. `None` if the worker died.
+    fn run_extract_keeping_ui_alive(
+        &self,
+        req: ExtractRequest,
+    ) -> Option<Result<(), septima_engine::EngineError>> {
+        use std::sync::mpsc::{channel, TryRecvError};
+        use std::time::{Duration, Instant};
+
+        let (tx, rx) = channel();
+        std::thread::spawn(move || {
+            let outcome = septima_engine::run_extract(
+                &septima_engine::sevenzip_path(),
+                &req,
+                &septima_engine::new_cancel_token(),
+                |_| {},
+            );
+            let _ = tx.send(outcome);
+        });
+
+        let context = glib::MainContext::default();
+        let started = Instant::now();
+        let mut toast: Option<adw::Toast> = None;
+        let outcome = loop {
+            match rx.try_recv() {
+                Ok(outcome) => break Some(outcome),
+                Err(TryRecvError::Disconnected) => break None,
+                Err(TryRecvError::Empty) => {}
+            }
+            if toast.is_none() && started.elapsed() > Duration::from_millis(700) {
+                let shown = adw::Toast::builder()
+                    .title(gettext("Extracting… large files can take a while."))
+                    .timeout(0)
+                    .build();
+                self.imp().toast_overlay.add_toast(shown.clone());
+                toast = Some(shown);
+            }
+            while context.pending() {
+                context.iteration(false);
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        };
+        if let Some(toast) = toast {
+            toast.dismiss();
+        }
+        outcome
     }
 
     /// Dev-only (screenshots): batch-extract every file in `dir` with the

@@ -1198,22 +1198,8 @@ msgid "Missing Part"
 msgstr "Falta una parte"
 
 #: crates/septima-gtk/src/window.rs
-msgid ""
-"This archive is split into several parts. Nanago can read the file you chose, "
-"but not the other parts next to it until you choose their folder. Choose it "
-"to continue."
-msgstr ""
-"Este comprimido está dividido en varias partes. Nanago puede leer el fichero "
-"que elegiste, pero no las demás partes que están junto a él hasta que elijas "
-"su carpeta. Elígela para continuar."
-
-#: crates/septima-gtk/src/window.rs
-msgid "Folder With the Parts"
-msgstr "Carpeta con las partes"
-
-#: crates/septima-gtk/src/window.rs
-msgid "That folder doesn't contain “{}”."
-msgstr "Esa carpeta no contiene «{}»."
+msgid "Extracting… large files can take a while."
+msgstr "Extrayendo… los archivos grandes pueden tardar."
 
 #: crates/septima-gtk/src/window.rs
 msgid "Something Went Wrong"
