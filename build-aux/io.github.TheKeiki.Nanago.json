@@ -1,12 +1,12 @@
 {
-  "id": "io.github.superuser_miguel.Septima",
+  "id": "io.github.TheKeiki.Nanago",
   "runtime": "org.gnome.Platform",
-  "runtime-version": "50",
+  "runtime-version": "51",
   "sdk": "org.gnome.Sdk",
   "sdk-extensions": [
     "org.freedesktop.Sdk.Extension.rust-stable"
   ],
-  "command": "septima",
+  "command": "nanago",
   "finish-args": [
     "--share=ipc",
     "--socket=fallback-x11",
@@ -22,10 +22,12 @@
     {
       "name": "7-zip-zstd",
       "buildsystem": "simple",
-      "//": "7-Zip ZS by Tino Reichardt (LGPL-2.1-or-later + BSD-3-Clause for zstd/lz4/etc.). Includes 7-Zip's own RAR *decode* only, which carries the unRAR restriction (no RAR creation). Bundled unmodified as a separate binary. The Septima encryption series (AES-256-GCM + Argon2id, patches/README.md) is NOT applied pending the upstream codec-ID ruling (mcmilk/7-Zip-zstd#528); Septima probes 7zz i at runtime, so the option stays hidden until the four patch sources are restored here.",
+      "//": "7-Zip ZS by Tino Reichardt (LGPL-2.1-or-later + BSD-3-Clause for zstd/lz4/etc.). Bundled unmodified as a separate binary, in libexec so it never shadows another 7zz; Nanago finds it next to its own bin/.",
       "build-commands": [
         "make -j ${FLATPAK_BUILDER_N_JOBS} -C CPP/7zip/Bundles/Alone2 -f makefile.gcc",
-        "install -Dm755 CPP/7zip/Bundles/Alone2/_o/7zz /app/bin/7zz"
+        "install -Dm755 CPP/7zip/Bundles/Alone2/_o/7zz /app/libexec/nanago/7zz",
+        "install -Dm644 DOC/License.txt /app/share/licenses/io.github.TheKeiki.Nanago/7zip/License.txt",
+        "install -Dm644 DOC/unRarLicense.txt /app/share/licenses/io.github.TheKeiki.Nanago/7zip/unRarLicense.txt"
       ],
       "sources": [
         {
@@ -36,7 +38,7 @@
       ]
     },
     {
-      "name": "septima",
+      "name": "nanago",
       "buildsystem": "meson",
       "config-opts": [
         "-Dprofile=default",
@@ -45,16 +47,15 @@
       "build-options": {
         "append-path": "/usr/lib/sdk/rust-stable/bin",
         "env": {
-          "CARGO_HOME": "/run/build/septima/cargo"
+          "CARGO_HOME": "/run/build/nanago/cargo"
         }
       },
       "sources": [
         {
-          "//": "Release build source: the tagged release, pinned by tag + commit. Used to build the .flatpak bundle published on GitHub Releases. Local testing can use {type: dir, path: ..}.",
+          "//": "Release build: the tagged release of this checkout (create the tag first).",
           "type": "git",
-          "url": "https://github.com/superuser-miguel/septima.git",
-          "tag": "v0.7.0",
-          "commit": "822b6075d8ae08d82a830baf3e3d31e6c0aee324"
+          "path": "..",
+          "tag": "v1.0.0"
         },
         "cargo-sources.json"
       ]

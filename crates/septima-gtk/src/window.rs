@@ -397,10 +397,21 @@ impl SeptimaWindow {
             self.open_manifest(path);
             return;
         }
-        // Any part of a split archive opens the whole set, from its first
-        // part. A part missing from the middle is reported right away.
+        self.open_with_volumes(path, true);
+    }
+
+    /// Open `path`, which may be one part of a split archive. Any part opens
+    /// the whole set, from its first part; a part missing from the middle is
+    /// reported right away. `may_ask_folder` lets a sandboxed Nanago ask for
+    /// the folder when the other parts are out of sight (see
+    /// [`Self::ask_for_parts_folder`]); it is off after that was done once.
+    fn open_with_volumes(&self, path: PathBuf, may_ask_folder: bool) {
         let path = match septima_engine::volume_set(&path) {
             Some(set) => {
+                if may_ask_folder && under_doc_portal(&path) && is_alone_in_its_folder(&path) {
+                    self.ask_for_parts_folder(path);
+                    return;
+                }
                 if let Some(missing) = &set.gap {
                     self.show_missing_part(missing, None);
                     return;
@@ -410,6 +421,57 @@ impl SeptimaWindow {
             None => path,
         };
         self.load_archive(path, None);
+    }
+
+    /// A split archive opened through the file chooser is the only file of
+    /// its folder the sandbox lets Nanago see — the other parts can be right
+    /// beside it and still look missing. Say that, and open the folder picker
+    /// where the file really lives so granting access is one click. Then the
+    /// archive opens again through the folder, where every part is visible.
+    fn ask_for_parts_folder(&self, path: PathBuf) {
+        let host_folder = portal_host_path(&path).and_then(|p| p.parent().map(Path::to_path_buf));
+        let dialog = adw::AlertDialog::new(
+            Some(&gettext("Allow Access to the Folder")),
+            Some(&gettext(
+                "This archive is split into several parts. Nanago can read the file you \
+                 chose, but not the other parts next to it until you choose their folder. \
+                 Choose it to continue.",
+            )),
+        );
+        dialog.add_response("cancel", &gettext("Cancel"));
+        dialog.add_response("locate", &gettext("Choose Folder…"));
+        dialog.set_response_appearance("locate", adw::ResponseAppearance::Suggested);
+        dialog.set_default_response(Some("locate"));
+
+        let window = self.clone();
+        dialog.connect_response(None, move |_, response| {
+            if response != "locate" {
+                return;
+            }
+            let window2 = window.clone();
+            let name = path.file_name().map(|n| n.to_owned()).unwrap_or_default();
+            let picker = gtk::FileDialog::builder()
+                .title(gettext("Folder With the Parts"))
+                .modal(true)
+                .build();
+            if let Some(folder) = &host_folder {
+                picker.set_initial_folder(Some(&gio::File::for_path(folder)));
+            }
+            picker.select_folder(Some(&window), gio::Cancellable::NONE, move |result| {
+                if let Some(dir) = result.ok().and_then(|folder| folder.path()) {
+                    let chosen = dir.join(&name);
+                    if chosen.is_file() {
+                        window2.open_with_volumes(chosen, false);
+                    } else {
+                        window2.show_error(
+                            &gettext("That folder doesn't contain “{}”.")
+                                .replacen("{}", &name.to_string_lossy(), 1),
+                        );
+                    }
+                }
+            });
+        });
+        dialog.present(Some(self));
     }
 
     /// Say which part of a split archive is missing. `detail` is the engine's
@@ -2736,6 +2798,15 @@ fn collapse_volume_parts(files: Vec<gio::File>) -> Vec<gio::File> {
 /// to it" must not be attempted for such paths.
 fn under_doc_portal(path: &Path) -> bool {
     path.starts_with(glib::user_runtime_dir().join("doc"))
+}
+
+/// Whether `path` is the only entry in its folder — what a file opened
+/// through the document portal looks like, since the sandbox shows nothing
+/// else beside it.
+fn is_alone_in_its_folder(path: &Path) -> bool {
+    path.parent()
+        .and_then(|dir| std::fs::read_dir(dir).ok())
+        .is_none_or(|entries| entries.flatten().count() <= 1)
 }
 
 /// Where a file opened through the document portal really lives. The portal

@@ -1189,6 +1189,21 @@ msgid "Missing Part"
 msgstr ""
 
 #: crates/septima-gtk/src/window.rs
+msgid ""
+"This archive is split into several parts. Nanago can read the file you chose, "
+"but not the other parts next to it until you choose their folder. Choose it "
+"to continue."
+msgstr ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "Folder With the Parts"
+msgstr ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "That folder doesn't contain “{}”."
+msgstr ""
+
+#: crates/septima-gtk/src/window.rs
 msgid "Something Went Wrong"
 msgstr ""
 

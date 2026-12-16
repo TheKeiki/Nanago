@@ -46,6 +46,8 @@
 # --- Local test fixtures (never pushed) ---
 /test-scratch/
 
-# RPM build tree and artifacts
-/rpmbuild/
-*.rpm
+# Flatpak build outputs
+/flatpak-build/
+/flatpak-state/
+/flatpak-repo/
+/build-aux/flatpak-cargo-generator.py
