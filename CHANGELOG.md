@@ -10,12 +10,8 @@ form, are in the app's About window.
 A simpler icon and a tidier status bar.
 
 - **New icon** — a simpler purple folder with a zipper, replacing the green one.
-- **Status bar** — the archive summary and the selection are centred, split by a
-  single `|` as in MacZip ("Archive 510.0 MB (original 510.0 MB) with a total of
-  3 files and 1 folder | Selected 15.7 MB (1 file)"); the charset menu stays at
-  the right. The `·` separators are gone.
-- **Spanish** — the charset button says *Codificación automática*, and the
-  status bar says *Archivo* instead of *Archivo comprimido*.
+- **Status bar** — the archive summary and the selection are centred
+- **Spanish** — Corrections to the Spanish Translation
 
 ## 0.9.1 — 2026-12-13
 
