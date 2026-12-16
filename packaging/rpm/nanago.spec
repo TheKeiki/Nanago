@@ -2,7 +2,7 @@
 # tarball and 7-Zip ZS is compiled from its release tarball. Use
 # build-aux/build-rpm.sh to prepare the sources and run rpmbuild.
 
-%{!?nanago_version:%global nanago_version 0.9.2}
+%{!?nanago_version:%global nanago_version 1.0.0}
 %global zs_tag  v26.05-v1.5.7-R1
 %global zs_dir  7zip-zs
 
@@ -106,5 +106,5 @@ appstreamcli validate --no-net %{buildroot}%{_metainfodir}/io.github.TheKeiki.Na
 %{_datadir}/glib-2.0/schemas/io.github.TheKeiki.Nanago.gschema.xml
 
 %changelog
-* Wed Dec 16 2026 Keiki - 0.9.2-1
+* Wed Dec 16 2026 Keiki - 1.0.0-1
 - First RPM package.

@@ -5,6 +5,18 @@ What changed in each release of Nanago, newest first. Nanago is a fork of
 entries up to 0.7.0 are Septima's own history. The same notes, in shorter
 form, are in the app's About window.
 
+## 1.0.0 — 2026-12-16
+
+Split archives, instant drag and drop, and the first RPM and Flatpak packages.
+
+- **Split archives** — they open from any part (`.001`, `.part1.rar`, `.r00`,
+  `.z01`), and Nanago says which part is missing. In the Flatpak it asks for
+  access to the folder that holds the parts.
+- **Drag and drop** — dragging files out of Nanago starts instantly and
+  extracts on drop, folders and large files included, with a notice while it
+  works.
+- **Packages** — RPM for Fedora and a Flatpak for any distribution.
+
 ## 0.9.2 — 2026-12-16
 
 A simpler icon and a tidier status bar.

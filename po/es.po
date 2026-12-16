@@ -1314,6 +1314,22 @@ msgid "Licensed under the GNU General Public License, version 3 or later."
 msgstr "Licenciado bajo la Licencia Pública General de GNU, versión 3 o posterior."
 
 #: data/io.github.TheKeiki.Nanago.metainfo.xml.in.in
+msgid "Split archives, instant drag and drop, and the first RPM and Flatpak packages."
+msgstr "Comprimidos en varias partes, arrastrar y soltar al instante, y los primeros paquetes RPM y Flatpak."
+
+#: data/io.github.TheKeiki.Nanago.metainfo.xml.in.in
+msgid "Split archives open from any part (.001, .part1.rar, .r00, .z01), and Nanago says which part is missing."
+msgstr "Los comprimidos divididos se abren desde cualquier parte (.001, .part1.rar, .r00, .z01), y Nanago avisa cuál falta."
+
+#: data/io.github.TheKeiki.Nanago.metainfo.xml.in.in
+msgid "Dragging files out of Nanago starts instantly and extracts on drop, folders and large files included, with a notice while it works."
+msgstr "Arrastrar ficheros fuera de Nanago empieza al instante y extrae al soltar, también con carpetas y archivos grandes, y avisa mientras trabaja."
+
+#: data/io.github.TheKeiki.Nanago.metainfo.xml.in.in
+msgid "Packages for Fedora (RPM) and for any distribution (Flatpak)."
+msgstr "Paquetes para Fedora (RPM) y para cualquier distribución (Flatpak)."
+
+#: data/io.github.TheKeiki.Nanago.metainfo.xml.in.in
 msgid "A simpler icon and a tidier status bar."
 msgstr "Un ícono más simple y una barra de estado más ordenada."
 
