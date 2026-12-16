@@ -45,3 +45,7 @@
 
 # --- Local test fixtures (never pushed) ---
 /test-scratch/
+
+# RPM build tree and artifacts
+/rpmbuild/
+*.rpm

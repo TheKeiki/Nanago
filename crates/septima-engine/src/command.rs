@@ -7,12 +7,32 @@ use crate::listing::{parse_listing, ArchiveListing};
 
 /// Resolve which `7zz` binary to run.
 ///
-/// `NANAGO_7ZZ` overrides (useful for tests / dev); otherwise the bare name,
-/// resolved via `PATH` — inside the Flatpak that is `/app/bin/7zz`.
+/// In order: the `NANAGO_7ZZ` override (tests / dev); the copy bundled with the
+/// install, found relative to the running executable (see [`bundled_sevenzip`]);
+/// then the bare name, resolved via `PATH` — inside the Flatpak that is
+/// `/app/bin/7zz`.
 pub fn sevenzip_path() -> PathBuf {
-    std::env::var_os("NANAGO_7ZZ")
-        .map(PathBuf::from)
+    if let Some(path) = std::env::var_os("NANAGO_7ZZ") {
+        return PathBuf::from(path);
+    }
+    std::env::current_exe()
+        .ok()
+        .and_then(|exe| bundled_sevenzip(&exe))
         .unwrap_or_else(|| PathBuf::from(crate::SEVENZIP_BIN))
+}
+
+/// The `7zz` shipped next to the app: `<exe dir>/../libexec/nanago/7zz`, which
+/// is `/usr/libexec/nanago/7zz` for a system install (RPM) and the same layout
+/// inside an AppImage. Kept out of `/usr/bin` so it never shadows (or collides
+/// with) a distribution's own `7zz`. `None` if the file isn't there.
+fn bundled_sevenzip(exe: &Path) -> Option<PathBuf> {
+    let candidate = exe
+        .parent()?
+        .join("..")
+        .join("libexec")
+        .join("nanago")
+        .join(crate::SEVENZIP_BIN);
+    candidate.is_file().then_some(candidate)
 }
 
 /// The first line `7zz` prints when run bare — its name, version and build,
@@ -240,9 +260,29 @@ fn list_compressed_tar_once(
 
 #[cfg(test)]
 mod tests {
-    use super::{banner_line, brotli_retry_flag, is_compressed_tar, should_retry_brotli};
+    use super::{banner_line, bundled_sevenzip, brotli_retry_flag, is_compressed_tar, should_retry_brotli};
     use crate::error::EngineError;
     use std::path::Path;
+
+    #[test]
+    fn bundled_sevenzip_is_found_under_libexec_next_to_bin() {
+        let root = std::env::temp_dir().join(format!("nanago-libexec-{}", std::process::id()));
+        let bin = root.join("bin");
+        let libexec = root.join("libexec").join("nanago");
+        std::fs::create_dir_all(&bin).unwrap();
+        std::fs::create_dir_all(&libexec).unwrap();
+        let exe = bin.join("nanago");
+
+        // Nothing installed yet: fall back to PATH (None).
+        assert_eq!(bundled_sevenzip(&exe), None);
+
+        std::fs::write(libexec.join("7zz"), b"").unwrap();
+        let found = bundled_sevenzip(&exe).expect("bundled 7zz");
+        assert!(found.ends_with("libexec/nanago/7zz"));
+        assert!(found.is_file());
+
+        std::fs::remove_dir_all(&root).unwrap();
+    }
 
     #[test]
     fn banner_is_the_first_non_blank_line() {
