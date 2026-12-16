@@ -2773,14 +2773,19 @@ fn drag_staging_base() -> PathBuf {
 }
 
 /// `files` with each part of a split archive replaced by the file 7zz opens
-/// (its first part), and repeats dropped. Files without a local path stay.
+/// (its first part), and repeats dropped. Files without a local path stay, and
+/// so does a part whose first part isn't visible: in the Flatpak a part picked
+/// in the file chooser is alone in its folder, and swapping it for an
+/// unreadable first part would lose the very file the sandbox let us see.
 fn collapse_volume_parts(files: Vec<gio::File>) -> Vec<gio::File> {
     let mut seen: std::collections::HashSet<PathBuf> = std::collections::HashSet::new();
     files
         .into_iter()
         .filter_map(|file| match file.path() {
             Some(path) => {
-                let open = septima_engine::volume_set(&path).map(|set| set.open_path);
+                let open = septima_engine::volume_set(&path)
+                    .map(|set| set.open_path)
+                    .filter(|open| open.is_file());
                 let kept = open.clone().unwrap_or_else(|| path.clone());
                 seen.insert(kept).then(|| match open {
                     Some(open) => gio::File::for_path(open),
