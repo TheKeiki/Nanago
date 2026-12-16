@@ -220,6 +220,11 @@ mod imp {
                 gtk::gdk::FileList::static_type(),
                 gtk::gdk::DragAction::COPY,
             );
+            // Not for drags that start in this app (dragging entries out of an
+            // archive): accepting them would make the drop target ask the
+            // drag for its files at once, extracting them before the drag
+            // has even left the window.
+            drop.connect_accept(|_, drop| drop.drag().is_none());
             drop.connect_drop(glib::clone!(
                 #[weak]
                 obj,
@@ -1402,14 +1407,15 @@ impl SeptimaWindow {
 
     /// Drag-out backing: synchronously extract `entries` from the open
     /// archive into a fresh staging dir and return the staged paths, which
-    /// become the drag's file list. Synchronous on purpose — the content
-    /// provider must exist when the gesture starts, and the view caps the
-    /// selection size so the stall stays unnoticeable. The staging dir lives
+    /// become the drag's file list. It runs when the drop target asks for the
+    /// data (see `drag_provider`), not when the drag starts, so a slow
+    /// extraction never delays the drag itself. The staging dir lives
     /// in the app cache, whose path is identical inside and outside the
     /// sandbox, so receivers can read the files with or without the
     /// FileTransfer portal.
     fn extract_for_drag(&self, entries: Vec<String>) -> Option<Vec<PathBuf>> {
         let archive = self.imp().archive_path.borrow().clone()?;
+        crate::drag_provider::log(&format!("extract_for_drag: start {entries:?}"));
         let password = self.imp().archive_password.borrow().clone();
         let dest = drag_staging_base().join(format!("drag-{}", glib::monotonic_time()));
         std::fs::create_dir_all(&dest).ok()?;
@@ -1423,6 +1429,7 @@ impl SeptimaWindow {
             &septima_engine::new_cancel_token(),
             |_| {},
         );
+        crate::drag_provider::log(&format!("extract_for_drag: 7zz finished, ok={}", outcome.is_ok()));
         match outcome {
             Ok(()) => {
                 let code = self.imp().archive_view.charset_code();

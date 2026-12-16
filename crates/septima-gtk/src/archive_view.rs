@@ -26,10 +26,12 @@ type CleanCallback = Box<dyn Fn(Vec<String>, usize)>;
 /// scratch dir) and return those paths — or `None` to abort the drag.
 type DragExtractCallback = Box<dyn Fn(Vec<String>) -> Option<Vec<std::path::PathBuf>>>;
 
-/// Don't offer a drag that would stall the UI staging gigabytes — past this,
-/// the Extract button is the right tool. A folder counts for everything inside
-/// it; the cap is a guard rail, not an accounting system.
-const DRAG_EXTRACT_CAP_BYTES: u64 = 512 * 1024 * 1024;
+/// Don't offer a drag that would stage gigabytes into the cache folder — past
+/// this, the Extract button is the right tool. A folder counts for everything
+/// inside it; the cap is a guard rail for disk space, not an accounting system.
+/// (Staging happens when the drag is dropped, so it no longer stalls the start
+/// of the drag — see `drag_provider`.)
+const DRAG_EXTRACT_CAP_BYTES: u64 = 4 * 1024 * 1024 * 1024;
 
 mod imp {
     use super::*;
@@ -164,10 +166,12 @@ mod imp {
             view.append_column(&text_column(&gettext("Modified"), false, short_time));
             view.append_column(&text_column(&gettext("CRC"), false, |e| e.crc.clone().unwrap_or_default()));
 
-            // Drag entries out of the archive: the window-side handler stages
-            // the selection as real files (an on-the-spot extract) and the
-            // drop hands them to the receiver — GNOME Files, a desktop, any
-            // app that takes files. Returning no provider quietly aborts.
+            // Drag entries out of the archive. The drag starts at once; the
+            // window-side handler stages the selection as real files (an
+            // on-the-spot extract) only when the drop target asks for them,
+            // and the receiver — GNOME Files, a desktop, any app that takes
+            // files — then gets that list. Returning no provider quietly
+            // aborts.
             let drag = gtk::DragSource::new();
             drag.set_actions(gdk::DragAction::COPY);
             drag.connect_prepare(glib::clone!(
@@ -175,22 +179,42 @@ mod imp {
                 self,
                 #[upgrade_or]
                 None,
-                move |_, _, _| {
+                move |_, x, y| {
                     if imp.drag_locked.get() {
+                        crate::drag_provider::log("prepare: aborted, archive is locked");
                         return None;
                     }
+                    // Dragging a row that isn't selected yet picks it first,
+                    // as file managers do: GTK only selects on release, so
+                    // without this the drag would start with nothing selected.
+                    select_row_under_pointer(&imp.column_view, x, y);
                     let (paths, total) = imp.obj().selected_entries();
                     if paths.is_empty() || total > DRAG_EXTRACT_CAP_BYTES {
+                        crate::drag_provider::log(&format!(
+                            "prepare: aborted (selected {} entries, {total} bytes)",
+                            paths.len()
+                        ));
                         return None;
                     }
-                    let staged = imp.on_drag_extract.borrow().as_ref().and_then(|cb| cb(paths))?;
-                    let files: Vec<gio::File> =
-                        staged.iter().map(gio::File::for_path).collect();
-                    Some(gdk::ContentProvider::for_value(
-                        &gdk::FileList::from_array(&files).to_value(),
-                    ))
+                    crate::drag_provider::log(&format!("prepare: dragging {paths:?}, {total} bytes"));
+                    let view = imp.obj().downgrade();
+                    let provider = crate::drag_provider::LazyFiles::new(move || {
+                        let view = view.upgrade()?;
+                        let stage = view.imp().on_drag_extract.borrow();
+                        let staged = stage.as_ref().and_then(|cb| cb(paths.clone()));
+                        staged
+                    });
+                    Some(provider.upcast::<gdk::ContentProvider>())
                 }
             ));
+            drag.connect_drag_begin(|_, _| crate::drag_provider::log("drag-begin"));
+            drag.connect_drag_cancel(|_, _, reason| {
+                crate::drag_provider::log(&format!("drag-cancel: {reason:?}"));
+                false
+            });
+            drag.connect_drag_end(|_, _, delete| {
+                crate::drag_provider::log(&format!("drag-end (delete={delete})"));
+            });
             self.column_view.add_controller(drag);
         }
     }
@@ -742,6 +766,44 @@ impl SeptimaArchiveView {
 }
 
 /// The entry behind a cell: the list items are tree rows wrapping them.
+/// Position (in the selection model) of the row under (`x`, `y`) in `view`, or
+/// `None` over the header or empty space.
+fn row_position_at(view: &gtk::ColumnView, x: f64, y: f64) -> Option<u32> {
+    let mut widget = view.pick(x, y, gtk::PickFlags::DEFAULT);
+    while let Some(w) = widget {
+        if let Some(expander) = w.downcast_ref::<gtk::TreeExpander>() {
+            return expander.list_row().map(|row| row.position());
+        }
+        if w.css_name() == "row" {
+            // A cell in some other column: the Name cell of the same row
+            // holds the tree expander.
+            let mut cell = w.first_child();
+            while let Some(c) = cell {
+                if let Some(expander) = c.first_child().and_downcast::<gtk::TreeExpander>() {
+                    return expander.list_row().map(|row| row.position());
+                }
+                cell = c.next_sibling();
+            }
+            return None;
+        }
+        widget = w.parent();
+    }
+    None
+}
+
+/// Select only the row under the pointer, unless it is already part of the
+/// selection (so dragging a multi-selection keeps all of it).
+fn select_row_under_pointer(view: &gtk::ColumnView, x: f64, y: f64) {
+    let Some(selection) = view.model().and_downcast::<gtk::MultiSelection>() else {
+        return;
+    };
+    if let Some(position) = row_position_at(view, x, y) {
+        if !selection.is_selected(position) {
+            selection.select_item(position, true);
+        }
+    }
+}
+
 fn entry_of(item: &gtk::ListItem) -> Option<EntryObject> {
     item.item()
         .and_downcast::<gtk::TreeListRow>()

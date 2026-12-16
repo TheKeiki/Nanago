@@ -5,6 +5,7 @@ mod archive_view;
 mod batch_run;
 mod charset;
 mod create_dialog;
+mod drag_provider;
 mod entry_object;
 mod hash_dialog;
 mod help;
