@@ -30,19 +30,19 @@
       <description>
         <p>A simpler icon and a tidier status bar.</p>
         <ul>
-          <li>A new, simpler purple icon.</li>
-          <li>The status bar is centred, with a single | between the archive summary and the selection.</li>
-          <li>The charset button reads "Codificación automática" in Spanish.</li>
+          <li>A simpler purple folder icon with a zipper.</li>
+          <li>The archive summary and the selection are centred in the status bar.</li>
+          <li>Corrections to the Spanish translation.</li>
         </ul>
       </description>
     </release>
     <release version="0.9.1" date="2026-12-13">
       <description>
-        <p>A new icon, and shorter button names.</p>
+        <p>A new icon, and tidier wording.</p>
         <ul>
-          <li>The start page shows the new Nanago icon.</li>
-          <li>The Spanish interface says files (ficheros) where it used to say entries, and Add as Añadir.</li>
-          <li>The legal section lists Septima as the base project, without a second no-warranty notice.</li>
+          <li>Nanago has its own icon, and the start page shows it.</li>
+          <li>Corrections to the Spanish translation.</li>
+          <li>The legal section credits Septima and its author as the base project.</li>
         </ul>
       </description>
     </release>

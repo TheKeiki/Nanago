@@ -1284,33 +1284,29 @@ msgid "Licensed under the GNU General Public License, version 3 or later."
 msgstr ""
 
 #: data/io.github.TheKeiki.Nanago.metainfo.xml.in.in
-msgid "A new icon, and shorter button names."
-msgstr ""
-
-#: data/io.github.TheKeiki.Nanago.metainfo.xml.in.in
-msgid "The start page shows the new Nanago icon."
-msgstr ""
-
-#: data/io.github.TheKeiki.Nanago.metainfo.xml.in.in
-msgid "The Spanish interface says files (ficheros) where it used to say entries, and Add as Añadir."
-msgstr ""
-
-#: data/io.github.TheKeiki.Nanago.metainfo.xml.in.in
-msgid "The legal section lists Septima as the base project, without a second no-warranty notice."
-msgstr ""
-
-#: data/io.github.TheKeiki.Nanago.metainfo.xml.in.in
 msgid "A simpler icon and a tidier status bar."
 msgstr ""
 
 #: data/io.github.TheKeiki.Nanago.metainfo.xml.in.in
-msgid "A new, simpler purple icon."
+msgid "A simpler purple folder icon with a zipper."
 msgstr ""
 
 #: data/io.github.TheKeiki.Nanago.metainfo.xml.in.in
-msgid "The status bar is centred, with a single | between the archive summary and the selection."
+msgid "The archive summary and the selection are centred in the status bar."
 msgstr ""
 
 #: data/io.github.TheKeiki.Nanago.metainfo.xml.in.in
-msgid "The charset button reads \"Codificación automática\" in Spanish."
+msgid "Corrections to the Spanish translation."
+msgstr ""
+
+#: data/io.github.TheKeiki.Nanago.metainfo.xml.in.in
+msgid "A new icon, and tidier wording."
+msgstr ""
+
+#: data/io.github.TheKeiki.Nanago.metainfo.xml.in.in
+msgid "Nanago has its own icon, and the start page shows it."
+msgstr ""
+
+#: data/io.github.TheKeiki.Nanago.metainfo.xml.in.in
+msgid "The legal section credits Septima and its author as the base project."
 msgstr ""

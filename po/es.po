@@ -1288,33 +1288,29 @@ msgid "Licensed under the GNU General Public License, version 3 or later."
 msgstr "Licenciado bajo la Licencia Pública General de GNU, versión 3 o posterior."
 
 #: data/io.github.TheKeiki.Nanago.metainfo.xml.in.in
-msgid "A new icon, and shorter button names."
-msgstr "Un ícono nuevo y nombres de botones más cortos."
-
-#: data/io.github.TheKeiki.Nanago.metainfo.xml.in.in
-msgid "The start page shows the new Nanago icon."
-msgstr "La página de inicio muestra el nuevo ícono de Nanago."
-
-#: data/io.github.TheKeiki.Nanago.metainfo.xml.in.in
-msgid "The Spanish interface says files (ficheros) where it used to say entries, and Add as Añadir."
-msgstr "La interfaz en español dice ficheros donde decía entradas, y Añadir en lugar de Agregar."
-
-#: data/io.github.TheKeiki.Nanago.metainfo.xml.in.in
-msgid "The legal section lists Septima as the base project, without a second no-warranty notice."
-msgstr "La sección legal indica a Septima como proyecto base, sin un segundo aviso de falta de garantía."
-
-#: data/io.github.TheKeiki.Nanago.metainfo.xml.in.in
 msgid "A simpler icon and a tidier status bar."
 msgstr "Un ícono más simple y una barra de estado más ordenada."
 
 #: data/io.github.TheKeiki.Nanago.metainfo.xml.in.in
-msgid "A new, simpler purple icon."
-msgstr "Un ícono nuevo, más simple y morado."
+msgid "A simpler purple folder icon with a zipper."
+msgstr "Un ícono más simple: una carpeta morada con cierre."
 
 #: data/io.github.TheKeiki.Nanago.metainfo.xml.in.in
-msgid "The status bar is centred, with a single | between the archive summary and the selection."
-msgstr "La barra de estado está centrada, con un solo | entre el resumen del archivo y la selección."
+msgid "The archive summary and the selection are centred in the status bar."
+msgstr "El resumen del archivo y la selección van centrados en la barra de estado."
 
 #: data/io.github.TheKeiki.Nanago.metainfo.xml.in.in
-msgid "The charset button reads \"Codificación automática\" in Spanish."
-msgstr "El botón de codificación dice «Codificación automática» en español."
+msgid "Corrections to the Spanish translation."
+msgstr "Correcciones a la traducción al español."
+
+#: data/io.github.TheKeiki.Nanago.metainfo.xml.in.in
+msgid "A new icon, and tidier wording."
+msgstr "Un ícono nuevo y textos más ordenados."
+
+#: data/io.github.TheKeiki.Nanago.metainfo.xml.in.in
+msgid "Nanago has its own icon, and the start page shows it."
+msgstr "Nanago tiene su propio ícono, y la página de inicio lo muestra."
+
+#: data/io.github.TheKeiki.Nanago.metainfo.xml.in.in
+msgid "The legal section credits Septima and its author as the base project."
+msgstr "La sección legal reconoce a Septima y a su autor como proyecto base."

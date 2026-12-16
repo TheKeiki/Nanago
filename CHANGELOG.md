@@ -10,17 +10,16 @@ form, are in the app's About window.
 A simpler icon and a tidier status bar.
 
 - **New icon** — a simpler purple folder with a zipper, replacing the green one.
-- **Status bar** — the archive summary and the selection are centred
-- **Spanish** — Corrections to the Spanish Translation
+- **Status bar** — the archive summary and the selection are centred.
+- **Spanish** — corrections to the Spanish translation.
 
 ## 0.9.1 — 2026-12-13
 
 A new icon, and tidier wording.
 
-- **New icon** — Nanago has its own icon, and the start page shows it instead
-  of the generic package symbol. The development build has an orange badge.
-- **Spanish Translation** — Corrections to the Spanish Translation
-- **Legal Section** — Changes to the Legal Section with reference to the original Septima proyect and it's author
+- **New icon** — Nanago has its own icon, and the start page shows it.
+- **Spanish** — corrections to the Spanish translation.
+- **Legal section** — credits Septima and its author as the base project.
 
 ## 0.9.0 — 2026-12-12
 
