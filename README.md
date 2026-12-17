@@ -42,7 +42,7 @@ Nanago is a **fork of [Septima](https://github.com/superuser-miguel/septima) by 
 <p align="center">Charset menu with autodetection (Shift-JIS, GBK, Big5, Cyrillic, …); extracted files get readable names.</p>
 
 ***
-<h2 align="center">Support rar, zip, 7z encrypted archive format(7z, ZIP, RAR)</h2>
+<h2 align="center">Support rar, zip, 7z encrypted archive format</h2>
 <p align="center">
   <img src="docs/screenshots/screen-4.png" alt="Password prompt for an encrypted archive" width="90%">
 </p>
