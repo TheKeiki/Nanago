@@ -51,3 +51,7 @@
 /flatpak-state/
 /flatpak-repo/
 /build-aux/flatpak-cargo-generator.py
+
+# RPM build output (build-aux/build-rpm.sh)
+/rpmbuild/
+*.rpm
