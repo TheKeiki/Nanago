@@ -516,6 +516,22 @@ msgid "Size"
 msgstr "Tamaño"
 
 #: crates/septima-gtk/src/archive_view.rs
+msgid "Type"
+msgstr "Tipo"
+
+#: crates/septima-gtk/src/archive_view.rs
+msgid "File folder"
+msgstr "Carpeta de archivos"
+
+#: crates/septima-gtk/src/archive_view.rs
+msgid "{} File"
+msgstr "Archivo {}"
+
+#: crates/septima-gtk/src/archive_view.rs
+msgid "File"
+msgstr "Archivo"
+
+#: crates/septima-gtk/src/archive_view.rs
 msgid "Packed"
 msgstr "Comprimido"
 

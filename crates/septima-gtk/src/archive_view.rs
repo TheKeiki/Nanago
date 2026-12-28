@@ -1,4 +1,5 @@
 use std::cell::{Cell, RefCell};
+use std::cmp::Ordering;
 use std::collections::HashSet;
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -156,15 +157,35 @@ mod imp {
 
             // The model is built per archive in `load`: a tree of rows, not a
             // flat list.
+            // Every column has a fixed starting width and none of them
+            // stretches: a stretching column swallows whatever the user does
+            // to the others (it springs back when shrunk). The empty filler
+            // at the end takes up the free space instead, so dragging a
+            // header edge changes only that column and the list scrolls
+            // sideways when the columns outgrow the pane.
             let view = &*self.column_view;
             view.append_column(&name_column(self.decoder.clone()));
-            view.append_column(&text_column(&gettext("Size"), false, |e| glib::format_size(e.size).to_string()));
-            view.append_column(&text_column(&gettext("Packed"), false, |e| {
-                e.packed_size.map(|s| glib::format_size(s).to_string()).unwrap_or_default()
-            }));
-            view.append_column(&text_column(&gettext("Method"), false, |e| e.method.clone().unwrap_or_default()));
-            view.append_column(&text_column(&gettext("Modified"), false, short_time));
-            view.append_column(&text_column(&gettext("CRC"), false, |e| e.crc.clone().unwrap_or_default()));
+            view.append_column(&text_column(
+                &gettext("Size"),
+                75,
+                |e| glib::format_size(e.size).to_string(),
+                by_entry(|a, b| a.size.cmp(&b.size)),
+            ));
+            view.append_column(&text_column(
+                &gettext("Packed"),
+                75,
+                |e| e.packed_size.map(|s| glib::format_size(s).to_string()).unwrap_or_default(),
+                by_entry(|a, b| a.packed_size.cmp(&b.packed_size)),
+            ));
+            view.append_column(&text_column(&gettext("Type"), 135, type_label, |a, b| a.cmp_type(b)));
+            view.append_column(&text_column(&gettext("Modified"), 140, short_time, by_entry(|a, b| a.modified.cmp(&b.modified))));
+            view.append_column(&text_column(
+                &gettext("CRC"),
+                80,
+                |e| e.crc.clone().unwrap_or_default(),
+                by_entry(|a, b| a.crc.cmp(&b.crc)),
+            ));
+            view.append_column(&filler_column());
 
             // Drag entries out of the archive. The drag starts at once; the
             // window-side handler stages the selection as real files (an
@@ -415,7 +436,14 @@ impl SeptimaArchiveView {
                 .map(|store| store.upcast::<gio::ListModel>())
         });
         imp.junk.replace(septima_engine::find_junk(&listing.entries));
-        let selection = gtk::MultiSelection::new(Some(tree.clone()));
+        // Sorting happens above the tree: the rows keep their expanded state
+        // and each folder's contents are ordered among themselves. With no
+        // column picked the rows stay in archive order.
+        let sorted = gtk::SortListModel::new(
+            Some(tree.clone()),
+            Some(gtk::TreeListRowSorter::new(imp.column_view.sorter())),
+        );
+        let selection = gtk::MultiSelection::new(Some(sorted));
         let weak = self.downgrade();
         selection.connect_selection_changed(move |selection, _, _| {
             if let Some(view) = weak.upgrade() {
@@ -765,14 +793,13 @@ impl SeptimaArchiveView {
     }
 }
 
-/// The entry behind a cell: the list items are tree rows wrapping them.
-/// Position (in the selection model) of the row under (`x`, `y`) in `view`, or
-/// `None` over the header or empty space.
-fn row_position_at(view: &gtk::ColumnView, x: f64, y: f64) -> Option<u32> {
+/// The tree row under (`x`, `y`) in `view`, or `None` over the header or empty
+/// space.
+fn tree_row_at(view: &gtk::ColumnView, x: f64, y: f64) -> Option<gtk::TreeListRow> {
     let mut widget = view.pick(x, y, gtk::PickFlags::DEFAULT);
     while let Some(w) = widget {
         if let Some(expander) = w.downcast_ref::<gtk::TreeExpander>() {
-            return expander.list_row().map(|row| row.position());
+            return expander.list_row();
         }
         if w.css_name() == "row" {
             // A cell in some other column: the Name cell of the same row
@@ -780,7 +807,7 @@ fn row_position_at(view: &gtk::ColumnView, x: f64, y: f64) -> Option<u32> {
             let mut cell = w.first_child();
             while let Some(c) = cell {
                 if let Some(expander) = c.first_child().and_downcast::<gtk::TreeExpander>() {
-                    return expander.list_row().map(|row| row.position());
+                    return expander.list_row();
                 }
                 cell = c.next_sibling();
             }
@@ -791,19 +818,35 @@ fn row_position_at(view: &gtk::ColumnView, x: f64, y: f64) -> Option<u32> {
     None
 }
 
+/// Position of `row` in the list `view` shows. A row's own position is its
+/// place in the tree, which is the same only while nothing is sorted, so that
+/// is just the first guess.
+fn position_of(model: &gtk::SelectionModel, row: &gtk::TreeListRow) -> Option<u32> {
+    let is_row = |i: u32| model.item(i).is_some_and(|item| &item == row.upcast_ref::<glib::Object>());
+    let guess = row.position();
+    if is_row(guess) {
+        return Some(guess);
+    }
+    (0..model.n_items()).find(|&i| is_row(i))
+}
+
 /// Select only the row under the pointer, unless it is already part of the
 /// selection (so dragging a multi-selection keeps all of it).
 fn select_row_under_pointer(view: &gtk::ColumnView, x: f64, y: f64) {
     let Some(selection) = view.model().and_downcast::<gtk::MultiSelection>() else {
         return;
     };
-    if let Some(position) = row_position_at(view, x, y) {
+    let Some(row) = tree_row_at(view, x, y) else {
+        return;
+    };
+    if let Some(position) = position_of(selection.upcast_ref(), &row) {
         if !selection.is_selected(position) {
             selection.select_item(position, true);
         }
     }
 }
 
+/// The entry behind a cell: the list items are tree rows wrapping them.
 fn entry_of(item: &gtk::ListItem) -> Option<EntryObject> {
     item.item()
         .and_downcast::<gtk::TreeListRow>()
@@ -814,6 +857,7 @@ fn entry_of(item: &gtk::ListItem) -> Option<EntryObject> {
 /// The Name column: an expander for folders, an icon, and the entry's own
 /// name (its last path component) rather than the whole path.
 fn name_column(decoder: Rc<RefCell<String>>) -> gtk::ColumnViewColumn {
+    let sort_decoder = decoder.clone();
     let factory = gtk::SignalListItemFactory::new();
     factory.connect_setup(|_, item| {
         let item = item.downcast_ref::<gtk::ListItem>().unwrap();
@@ -860,16 +904,22 @@ fn name_column(decoder: Rc<RefCell<String>>) -> gtk::ColumnViewColumn {
     });
 
     let column = gtk::ColumnViewColumn::new(Some(&gettext("Name")), Some(factory));
-    column.set_expand(true);
+    column.set_fixed_width(190);
     column.set_resizable(true);
+    // Natural order, as file managers do: "a2" before "a10", case ignored,
+    // folders and files mixed.
+    column.set_sorter(Some(&entry_sorter(move |a, b| a.cmp_name(b, &sort_decoder.borrow()))));
     column
 }
 
-/// Build a text column whose cell text comes from `getter(&ArchiveEntry)`.
+/// Build a text column whose cell text comes from `getter(&ArchiveEntry)`, at
+/// `width` pixels to start with. Clicking its header orders the rows with
+/// `sort`.
 fn text_column(
     title: &str,
-    expand: bool,
+    width: i32,
     getter: impl Fn(&ArchiveEntry) -> String + 'static,
+    sort: impl Fn(&EntryObject, &EntryObject) -> Ordering + 'static,
 ) -> gtk::ColumnViewColumn {
     let factory = gtk::SignalListItemFactory::new();
     factory.connect_setup(|_, item| {
@@ -888,9 +938,52 @@ fn text_column(
     });
 
     let column = gtk::ColumnViewColumn::new(Some(title), Some(factory));
-    column.set_expand(expand);
+    column.set_fixed_width(width);
     column.set_resizable(true);
+    column.set_sorter(Some(&entry_sorter(sort)));
     column
+}
+
+/// The empty column at the end of the list. It is the only one that stretches,
+/// so it soaks up the free space and the real columns keep the width the user
+/// gave them.
+fn filler_column() -> gtk::ColumnViewColumn {
+    let column = gtk::ColumnViewColumn::new(None, None::<gtk::ListItemFactory>);
+    column.set_expand(true);
+    column
+}
+
+/// A sorter that compares two rows' entries. Inside a `TreeListRowSorter` it is
+/// handed the rows' items, i.e. `EntryObject`s.
+fn entry_sorter(cmp: impl Fn(&EntryObject, &EntryObject) -> Ordering + 'static) -> gtk::CustomSorter {
+    gtk::CustomSorter::new(move |a, b| match (a.downcast_ref::<EntryObject>(), b.downcast_ref::<EntryObject>()) {
+        (Some(a), Some(b)) => cmp(a, b).into(),
+        _ => Ordering::Equal.into(),
+    })
+}
+
+/// Lift a comparison of two entries to one of two rows.
+fn by_entry(cmp: fn(&ArchiveEntry, &ArchiveEntry) -> Ordering) -> impl Fn(&EntryObject, &EntryObject) -> Ordering + 'static {
+    move |a, b| cmp(&a.entry(), &b.entry())
+}
+
+/// What the Type column says about an entry, as WinRAR does: "File folder",
+/// "JPG File", or plain "File" without a usable extension.
+pub(crate) fn type_label(entry: &ArchiveEntry) -> String {
+    if entry.is_dir {
+        return gettext("File folder");
+    }
+    match septima_engine::name_of(&entry.path).rsplit_once('.') {
+        Some((stem, ext))
+            if !stem.is_empty()
+                && !ext.is_empty()
+                && ext.len() <= 8
+                && ext.chars().all(|c| c.is_ascii_alphanumeric()) =>
+        {
+            gettext("{} File").replacen("{}", &ext.to_uppercase(), 1)
+        }
+        _ => gettext("File"),
+    }
 }
 
 /// Trim `7zz`'s fractional seconds: `2026-07-10 15:09:36.959` -> `2026-07-10 15:09:36`.

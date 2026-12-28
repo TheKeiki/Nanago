@@ -1,9 +1,13 @@
-use std::cell::{Cell, RefCell};
+use std::cell::{Cell, Ref, RefCell};
+use std::cmp::Ordering;
 
 use gtk::subclass::prelude::*;
 use gtk::{gio, glib};
 
 use septima_engine::{ArchiveEntry, TreeNode};
+
+use crate::archive_view::type_label;
+use crate::charset;
 
 mod imp {
     use super::*;
@@ -15,6 +19,11 @@ mod imp {
         pub file_count: Cell<usize>,
         /// The rows inside this folder; `None` for a file or an empty folder.
         pub children: RefCell<Option<gio::ListStore>>,
+        /// Sort keys, worked out the first time the rows are compared: sorting
+        /// a big archive compares each row many times. The name key depends
+        /// on the charset, so it remembers which one it was made for.
+        pub name_key: RefCell<Option<(String, glib::FilenameCollationKey)>>,
+        pub type_key: RefCell<Option<glib::CollationKey>>,
     }
 
     #[glib::object_subclass]
@@ -59,6 +68,36 @@ impl EntryObject {
     #[allow(dead_code)]
     pub fn file_count(&self) -> usize {
         self.imp().file_count.get()
+    }
+
+    /// Order two rows by name under charset `code`: the name as shown, in the
+    /// natural order of file managers (digits by value, case ignored).
+    pub fn cmp_name(&self, other: &Self, code: &str) -> Ordering {
+        self.name_key(code).cmp(&other.name_key(code))
+    }
+
+    /// Order two rows by the text of their Type column.
+    pub fn cmp_type(&self, other: &Self) -> Ordering {
+        self.type_key().cmp(&other.type_key())
+    }
+
+    fn name_key(&self, code: &str) -> Ref<'_, glib::FilenameCollationKey> {
+        let imp = self.imp();
+        let fresh = matches!(&*imp.name_key.borrow(), Some((made_for, _)) if made_for == code);
+        if !fresh {
+            let name = charset::decode_key(septima_engine::name_of(&self.entry().path), code);
+            imp.name_key.replace(Some((code.to_owned(), glib::FilenameCollationKey::from(&name))));
+        }
+        Ref::map(imp.name_key.borrow(), |key| &key.as_ref().expect("just filled").1)
+    }
+
+    fn type_key(&self) -> Ref<'_, glib::CollationKey> {
+        let imp = self.imp();
+        if imp.type_key.borrow().is_none() {
+            let label = type_label(&self.entry());
+            imp.type_key.replace(Some(glib::CollationKey::from(&label)));
+        }
+        Ref::map(imp.type_key.borrow(), |key| key.as_ref().expect("just filled"))
     }
 
     /// The rows inside this folder, for the tree model.
