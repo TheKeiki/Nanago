@@ -25,6 +25,8 @@ type ExtractSelectedCallback = Box<dyn Fn(Vec<String>)>;
 type CleanCallback = Box<dyn Fn(Vec<String>, usize)>;
 /// Given the selected in-archive paths, stage them as real files (extract to a
 /// scratch dir) and return those paths — or `None` to abort the drag.
+/// The file entry to open with its default app (double-click or Enter).
+type OpenCallback = Box<dyn Fn(ArchiveEntry)>;
 type DragExtractCallback = Box<dyn Fn(Vec<String>) -> Option<Vec<std::path::PathBuf>>>;
 
 /// Don't offer a drag that would stage gigabytes into the cache folder — past
@@ -33,6 +35,18 @@ type DragExtractCallback = Box<dyn Fn(Vec<String>) -> Option<Vec<std::path::Path
 /// (Staging happens when the drag is dropped, so it no longer stalls the start
 /// of the drag — see `drag_provider`.)
 const DRAG_EXTRACT_CAP_BYTES: u64 = 4 * 1024 * 1024 * 1024;
+
+/// Starting width of the Name column, in pixels.
+const NAME_COLUMN_WIDTH: i32 = 170;
+/// What a cell adds around its text (padding, the column separator), and what
+/// a header adds around its title (the sort arrow, bold type), in pixels.
+const CELL_PADDING: i32 = 24;
+const HEADER_EXTRA: i32 = 20;
+/// Room for the always-visible vertical scrollbar and the pane divider.
+const SCROLLBAR_ROOM: i32 = 32;
+/// Bounds for the file list's width in the window of default size.
+const MIN_LIST_WIDTH: i32 = 540;
+const MAX_LIST_WIDTH: i32 = 840;
 
 mod imp {
     use super::*;
@@ -48,6 +62,8 @@ mod imp {
         pub selection_separator: TemplateChild<gtk::Label>,
         #[template_child]
         pub column_view: TemplateChild<gtk::ColumnView>,
+        #[template_child]
+        pub columns_paned: TemplateChild<gtk::Paned>,
         #[template_child]
         pub delete_button: TemplateChild<gtk::Button>,
         #[template_child]
@@ -94,6 +110,7 @@ mod imp {
         pub on_rename: RefCell<Option<RenameCallback>>,
         pub on_extract_all: RefCell<Option<ExtractAllCallback>>,
         pub on_drag_extract: RefCell<Option<DragExtractCallback>>,
+        pub on_open: RefCell<Option<OpenCallback>>,
         /// Drag-out is off while the open archive is locked (encrypted, and
         /// its password wasn't given): nothing can be staged without it.
         pub drag_locked: Cell<bool>,
@@ -157,35 +174,97 @@ mod imp {
 
             // The model is built per archive in `load`: a tree of rows, not a
             // flat list.
-            // Every column has a fixed starting width and none of them
-            // stretches: a stretching column swallows whatever the user does
-            // to the others (it springs back when shrunk). The empty filler
-            // at the end takes up the free space instead, so dragging a
-            // header edge changes only that column and the list scrolls
-            // sideways when the columns outgrow the pane.
+            // Every column starts at the width its own text needs (measured
+            // with the font and language in use) and none of them stretches:
+            // GTK gives a stretching column the free space on top of whatever
+            // width the user dragged it to, so it springs back when shrunk.
+            // With fixed widths, dragging a header edge changes only that
+            // column and the list scrolls sideways when the columns outgrow
+            // the pane.
             let view = &*self.column_view;
+            let type_samples = [gettext("File folder"), gettext("{} File").replacen("{}", "WEBP", 1)];
+            let size_title = gettext("Size");
+            let packed_title = gettext("Packed");
+            let type_title = gettext("Type");
+            let modified_title = gettext("Modified");
+            let crc_title = gettext("CRC");
+            let size_width = column_width(view, &size_title, &["999.9 MB"]);
+            let packed_width = column_width(view, &packed_title, &["999.9 MB"]);
+            let type_width = column_width(view, &type_title, &[&type_samples[0], &type_samples[1]]);
+            let modified_width = column_width(view, &modified_title, &["2026-12-28 23:59:59"]);
+            let crc_width = column_width(view, &crc_title, &["FFFFFFFF"]);
             view.append_column(&name_column(self.decoder.clone()));
             view.append_column(&text_column(
-                &gettext("Size"),
-                75,
+                &size_title,
+                size_width,
                 |e| glib::format_size(e.size).to_string(),
                 by_entry(|a, b| a.size.cmp(&b.size)),
             ));
             view.append_column(&text_column(
-                &gettext("Packed"),
-                75,
+                &packed_title,
+                packed_width,
                 |e| e.packed_size.map(|s| glib::format_size(s).to_string()).unwrap_or_default(),
                 by_entry(|a, b| a.packed_size.cmp(&b.packed_size)),
             ));
-            view.append_column(&text_column(&gettext("Type"), 135, type_label, |a, b| a.cmp_type(b)));
-            view.append_column(&text_column(&gettext("Modified"), 140, short_time, by_entry(|a, b| a.modified.cmp(&b.modified))));
+            view.append_column(&text_column(&type_title, type_width, type_label, |a, b| a.cmp_type(b)));
             view.append_column(&text_column(
-                &gettext("CRC"),
-                80,
+                &modified_title,
+                modified_width,
+                short_time,
+                by_entry(|a, b| a.modified.cmp(&b.modified)),
+            ));
+            view.append_column(&text_column(
+                &crc_title,
+                crc_width,
                 |e| e.crc.clone().unwrap_or_default(),
                 by_entry(|a, b| a.crc.cmp(&b.crc)),
             ));
-            view.append_column(&filler_column());
+
+            // Give the list the room those columns add up to (plus the
+            // vertical scrollbar), so a fresh window shows them all. The cap
+            // keeps the preview pane from being squeezed out in a window of
+            // the default size.
+            let columns_width = NAME_COLUMN_WIDTH + size_width + packed_width + type_width + modified_width + crc_width;
+            self.columns_paned
+                .set_position((columns_width + SCROLLBAR_ROOM).clamp(MIN_LIST_WIDTH, MAX_LIST_WIDTH));
+
+            // Double-click or Enter on a row: a folder opens or closes, a
+            // file goes to the window, which opens it with its default app.
+            self.column_view.connect_activate(glib::clone!(
+                #[weak(rename_to = imp)]
+                self,
+                move |view, position| {
+                    let Some(row) = view
+                        .model()
+                        .and_then(|model| model.item(position))
+                        .and_downcast::<gtk::TreeListRow>()
+                    else {
+                        return;
+                    };
+                    if row.is_expandable() {
+                        row.set_expanded(!row.is_expanded());
+                        return;
+                    }
+                    let Some(obj) = row.item().and_downcast::<EntryObject>() else {
+                        return;
+                    };
+                    let entry = obj.entry().clone();
+                    if entry.is_dir {
+                        return;
+                    }
+                    // Nothing to open until the archive is unlocked: send the
+                    // user to the same Unlock the preview pane offers.
+                    if imp.drag_locked.get() && entry.encrypted {
+                        if let Some(unlock) = imp.on_unlock.borrow().as_ref() {
+                            unlock();
+                        }
+                        return;
+                    }
+                    if let Some(open) = imp.on_open.borrow().as_ref() {
+                        open(entry);
+                    }
+                }
+            ));
 
             // Drag entries out of the archive. The drag starts at once; the
             // window-side handler stages the selection as real files (an
@@ -578,6 +657,12 @@ impl SeptimaArchiveView {
         self.imp().on_clean.replace(Some(Box::new(f)));
     }
 
+    /// Register the handler run when a file entry is activated (double-click
+    /// or Enter): it should open the file with its default app.
+    pub fn connect_open_requested<F: Fn(ArchiveEntry) + 'static>(&self, f: F) {
+        self.imp().on_open.replace(Some(Box::new(f)));
+    }
+
     /// Register the handler run by the Unlock button of the preview pane.
     pub fn connect_unlock_requested<F: Fn() + 'static>(&self, f: F) {
         self.imp().on_unlock.replace(Some(Box::new(f)));
@@ -904,7 +989,7 @@ fn name_column(decoder: Rc<RefCell<String>>) -> gtk::ColumnViewColumn {
     });
 
     let column = gtk::ColumnViewColumn::new(Some(&gettext("Name")), Some(factory));
-    column.set_fixed_width(190);
+    column.set_fixed_width(NAME_COLUMN_WIDTH);
     column.set_resizable(true);
     // Natural order, as file managers do: "a2" before "a10", case ignored,
     // folders and files mixed.
@@ -944,13 +1029,14 @@ fn text_column(
     column
 }
 
-/// The empty column at the end of the list. It is the only one that stretches,
-/// so it soaks up the free space and the real columns keep the width the user
-/// gave them.
-fn filler_column() -> gtk::ColumnViewColumn {
-    let column = gtk::ColumnViewColumn::new(None, None::<gtk::ListItemFactory>);
-    column.set_expand(true);
-    column
+/// The width a column needs to show its title and the widest of `samples`
+/// without cutting either, measured in the widget's own font.
+fn column_width(view: &gtk::ColumnView, title: &str, samples: &[&str]) -> i32 {
+    let text = |s: &str| view.create_pango_layout(Some(s)).pixel_size().0;
+    let content = samples.iter().map(|s| text(s)).max().unwrap_or(0) + CELL_PADDING;
+    // Header titles are bold, so they run wider than plain text.
+    let header = text(title) * 115 / 100 + CELL_PADDING + HEADER_EXTRA;
+    content.max(header)
 }
 
 /// A sorter that compares two rows' entries. Inside a `TreeListRowSorter` it is

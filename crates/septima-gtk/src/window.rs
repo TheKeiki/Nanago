@@ -8,7 +8,7 @@ use adw::subclass::prelude::*;
 use gtk::{gio, glib, CompositeTemplate, TemplateChild};
 
 use septima_engine::{
-    CompressionRequest, EngineError, ExtractProgress, ExtractRequest, Manifest, ManifestEntry,
+    ArchiveEntry, CompressionRequest, EngineError, ExtractProgress, ExtractRequest, Manifest, ManifestEntry,
     OverwriteMode,
 };
 
@@ -278,6 +278,11 @@ mod imp {
                 obj,
                 move |path| obj.rename_entry(path)
             ));
+            self.archive_view.connect_open_requested(glib::clone!(
+                #[weak]
+                obj,
+                move |entry| obj.open_entry(entry)
+            ));
             self.archive_view.connect_drag_extract(glib::clone!(
                 #[weak]
                 obj,
@@ -289,6 +294,8 @@ mod imp {
             // Whatever a previous session staged for drag-out is disposable
             // by definition — the drops it fed either happened or never will.
             let _ = std::fs::remove_dir_all(drag_staging_base());
+            // Same for the files opened with another app in an earlier run.
+            let _ = std::fs::remove_dir_all(open_staging_base());
         }
     }
 
@@ -1558,6 +1565,139 @@ impl SeptimaWindow {
         }
     }
 
+    // --- Open a file with its default app ------------------------------------
+
+    /// Double-click on a file in the archive: extract just that file and open
+    /// it with the app the system has for its type. Something that looks like
+    /// a program or a script asks first.
+    fn open_entry(&self, entry: ArchiveEntry) {
+        if !looks_executable(&entry) {
+            self.extract_and_open(entry);
+            return;
+        }
+        let name = self.imp().archive_view.decode_path(septima_engine::name_of(&entry.path));
+        let body = gettext("“{}” looks like a program or a script. Opening it could run code from this archive, so only go on if you trust where it came from.")
+            .replacen("{}", &name, 1);
+        let dialog = adw::AlertDialog::new(Some(&gettext("Open This File?")), Some(&body));
+        dialog.add_response("cancel", &gettext("Cancel"));
+        dialog.add_response("open", &gettext("Open"));
+        dialog.set_response_appearance("open", adw::ResponseAppearance::Destructive);
+        dialog.set_default_response(Some("cancel"));
+        dialog.set_close_response("cancel");
+        let window = self.clone();
+        dialog.connect_response(None, move |_, response| {
+            if response == "open" {
+                window.extract_and_open(entry.clone());
+            }
+        });
+        dialog.present(Some(self));
+    }
+
+    /// Extract `entry` alone into a fresh folder of the app cache, as a job
+    /// with a progress row and a Cancel button like any other, then open it.
+    fn extract_and_open(&self, entry: ArchiveEntry) {
+        let imp = self.imp();
+        let Some(archive) = imp.archive_path.borrow().clone() else {
+            return;
+        };
+        let name = imp.archive_view.decode_path(septima_engine::name_of(&entry.path));
+        let dest = open_staging_base().join(format!("open-{}", glib::monotonic_time()));
+        if let Err(err) = std::fs::create_dir_all(&dest) {
+            self.show_toast(&format!("{} {err}", gettext("Couldn't open the file:")));
+            return;
+        }
+        let row = SeptimaProgressRow::new(&format!("{}: {name}", gettext("Opening")));
+        imp.jobs_box.append(&row);
+        imp.jobs_revealer.set_reveal_child(true);
+
+        let cancel = septima_engine::new_cancel_token();
+        let cancel_ui = cancel.clone();
+        let (sender, receiver) = async_channel::unbounded::<Job>();
+        let waiting_sender = sender.downgrade();
+        let sevenzip = septima_engine::sevenzip_path();
+        let mut req = ExtractRequest::new(archive.clone(), dest.clone());
+        req.password = imp.archive_password.borrow().clone();
+        req.entries = vec![entry.path.clone()];
+        let fix_names = self.name_fix_plan(&archive, &req.entries);
+        let ticket = self.submit_job(&row, 1, move || {
+            std::thread::spawn(move || {
+                let result = septima_engine::run_extract(&sevenzip, &req, &cancel, |p| {
+                    let _ = sender.send_blocking(Job::Progress(p.clone()));
+                });
+                if result.is_ok() {
+                    if let Some((keys, code)) = &fix_names {
+                        crate::charset::fix_names(&req.dest_dir, keys, code);
+                    }
+                }
+                let _ = sender.send_blocking(Job::Done(result));
+            });
+        });
+        self.connect_job_cancel(&row, cancel_ui, &ticket, waiting_sender);
+
+        let code = imp.archive_view.charset_code();
+        let window = self.clone();
+        glib::spawn_future_local(async move {
+            let mut settled = false;
+            while let Ok(message) = receiver.recv().await {
+                match message {
+                    Job::Progress(p) => row.set_progress(p.percent, p.current_file.as_deref()),
+                    Job::Done(result) => {
+                        window.finish_job(&row, Some(&ticket));
+                        settled = true;
+                        match result {
+                            Ok(()) => {
+                                let file = dest.join(crate::charset::decoded_rel_path(&entry.path, &code));
+                                if file.is_file() {
+                                    window.launch_file(&file);
+                                } else {
+                                    window.show_toast(&gettext("Couldn't find the extracted file."));
+                                }
+                            }
+                            Err(EngineError::Cancelled) => {
+                                let _ = std::fs::remove_dir_all(&dest);
+                            }
+                            Err(err) => {
+                                let _ = std::fs::remove_dir_all(&dest);
+                                window.show_error(&err.to_string());
+                            }
+                        }
+                        break;
+                    }
+                }
+            }
+            if !settled {
+                let _ = std::fs::remove_dir_all(&dest);
+                window.worker_died(&row, &ticket, &archive, None);
+            }
+        });
+    }
+
+    /// Open `file` with the app the system has for its type. Without one, ask
+    /// which app to use (GNOME's "Open With" window). Inside the Flatpak the
+    /// OpenURI portal makes both choices.
+    fn launch_file(&self, file: &Path) {
+        let gfile = gio::File::for_path(file);
+        let sandboxed = Path::new("/.flatpak-info").exists();
+        if !sandboxed {
+            if let Some(app) = default_app_for(&gfile) {
+                let context = WidgetExt::display(self).app_launch_context();
+                if app.launch(&[gfile.clone()], Some(&context)).is_ok() {
+                    return;
+                }
+            }
+        }
+        let launcher = gtk::FileLauncher::new(Some(&gfile));
+        launcher.set_always_ask(!sandboxed);
+        let window = self.clone();
+        launcher.launch(Some(self), gio::Cancellable::NONE, move |result| {
+            if let Err(err) = result {
+                if !err.matches(gtk::DialogError::Dismissed) {
+                    window.show_toast(&format!("{} {}", gettext("Couldn't open the file:"), err.message()));
+                }
+            }
+        });
+    }
+
     /// Run `req` on a worker thread while the caller waits. The drop handler
     /// that asks for the dragged files can't return before they exist, but
     /// blocking the main loop that long freezes the window and hides any
@@ -2818,6 +2958,42 @@ fn drag_staging_base() -> PathBuf {
     glib::user_cache_dir().join("nanago-dnd")
 }
 
+/// Where files opened with another app are extracted. Cleared at the next
+/// start, not before: the app that opened a file may still be using it.
+fn open_staging_base() -> PathBuf {
+    glib::user_cache_dir().join("nanago-open")
+}
+
+/// The app the system has chosen for `file`'s type, if any.
+fn default_app_for(file: &gio::File) -> Option<gio::AppInfo> {
+    let info = file
+        .query_info("standard::content-type", gio::FileQueryInfoFlags::NONE, gio::Cancellable::NONE)
+        .ok()?;
+    gio::AppInfo::default_for_type(&info.content_type()?, false)
+}
+
+/// Whether opening `entry` might run code: a program or script by its
+/// extension, or a file the archive marks as executable.
+fn looks_executable(entry: &ArchiveEntry) -> bool {
+    const EXTENSIONS: &[&str] = &[
+        "exe", "bat", "cmd", "com", "msi", "scr", "ps1", "sh", "desktop", "appimage", "jar", "run",
+    ];
+    let name = septima_engine::name_of(&entry.path).to_ascii_lowercase();
+    if let Some((_, ext)) = name.rsplit_once('.') {
+        if EXTENSIONS.contains(&ext) {
+            return true;
+        }
+    }
+    // Unix modes look like "A -rwxr-xr-x"; the owner's execute bit is the
+    // fourth character of the mode.
+    entry
+        .attributes
+        .as_deref()
+        .and_then(|attrs| attrs.split_whitespace().last())
+        .filter(|mode| mode.len() == 10)
+        .is_some_and(|mode| matches!(mode.as_bytes()[3], b'x' | b's'))
+}
+
 /// `files` with each part of a split archive replaced by the file 7zz opens
 /// (its first part), and repeats dropped. Files without a local path stay, and
 /// so does a part whose first part isn't visible: in the Flatpak a part picked
@@ -3139,8 +3315,26 @@ fn sibling_extract_dir_numbered(archive: &Path, n: usize) -> PathBuf {
 
 #[cfg(test)]
 mod tests {
-    use super::{archive_filename, count_clashes, folder_has_entries, name_list, sibling_extract_dirs, unique_output};
+    use super::{
+        archive_filename, count_clashes, folder_has_entries, looks_executable, name_list, sibling_extract_dirs,
+        unique_output,
+    };
     use std::path::{Path, PathBuf};
+
+    #[test]
+    fn programs_and_scripts_ask_before_opening() {
+        let entry = |path: &str, attributes: Option<&str>| septima_engine::ArchiveEntry {
+            path: path.to_string(),
+            attributes: attributes.map(str::to_string),
+            ..Default::default()
+        };
+        assert!(looks_executable(&entry("tools/Setup.EXE", None)));
+        assert!(looks_executable(&entry("run.sh", Some("A -rw-r--r--"))));
+        assert!(looks_executable(&entry("bin/tool", Some("A -rwxr-xr-x"))));
+        assert!(looks_executable(&entry("bin/suid", Some("A -rwsr-xr-x"))));
+        assert!(!looks_executable(&entry("photos/cat.jpg", Some("A -rw-r--r--"))));
+        assert!(!looks_executable(&entry("notes.txt", None)));
+    }
 
     #[test]
     fn unique_output_numbers_collisions() {

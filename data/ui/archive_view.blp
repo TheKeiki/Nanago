@@ -302,7 +302,7 @@ template $SeptimaArchiveView: Adw.Bin {
 
     Gtk.Separator {}
 
-    Gtk.Paned {
+    Gtk.Paned columns_paned {
       vexpand: true;
       orientation: horizontal;
       position: 700;
@@ -314,6 +314,9 @@ template $SeptimaArchiveView: Adw.Bin {
       [start]
       Gtk.ScrolledWindow {
         hexpand: true;
+        // A scrollbar that appears only on hover hides that the columns run
+        // past the edge; keep it in view, taking its own space.
+        overlay-scrolling: false;
 
         Gtk.ColumnView column_view {
           styles ["data-table"]

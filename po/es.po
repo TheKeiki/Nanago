@@ -1064,6 +1064,26 @@ msgid "Extracting"
 msgstr "Extrayendo"
 
 #: crates/septima-gtk/src/window.rs
+msgid "Open This File?"
+msgstr "¿Abrir este fichero?"
+
+#: crates/septima-gtk/src/window.rs
+msgid "“{}” looks like a program or a script. Opening it could run code from this archive, so only go on if you trust where it came from."
+msgstr "«{}» parece un programa o un script. Abrirlo podría ejecutar código de este comprimido, así que continúa solo si confías en su origen."
+
+#: crates/septima-gtk/src/window.rs
+msgid "Opening"
+msgstr "Abriendo"
+
+#: crates/septima-gtk/src/window.rs
+msgid "Couldn't open the file:"
+msgstr "No se pudo abrir el fichero:"
+
+#: crates/septima-gtk/src/window.rs
+msgid "Couldn't find the extracted file."
+msgstr "No se encontró el fichero extraído."
+
+#: crates/septima-gtk/src/window.rs
 msgid "Extracted to"
 msgstr "Extraído en"
 
