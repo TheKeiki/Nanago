@@ -106,6 +106,16 @@ install_data(
   rename: application_id + '.svg',
 )
 
+# --- Files (Nautilus) right-click menu ---
+# A nautilus-python extension. With a system prefix it is picked up by every
+# user; with a user prefix (~/.local) by that user. A Flatpak can't install
+# it into the host's Files, so it travels inside the app (/app/share/...) and
+# is copied out by hand (the app shows how).
+install_data(
+  'nautilus/nanago_nautilus.py',
+  install_dir: datadir / 'nautilus-python' / 'extensions',
+)
+
 # --- GSettings schema (no keys yet; see the file) ---
 gschema_conf = configuration_data()
 gschema_conf.set('app-id', application_id)

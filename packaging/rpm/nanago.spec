@@ -9,6 +9,10 @@
 # Rust + C++ build; debuginfo packages add nothing here.
 %global debug_package %{nil}
 
+# The one Python file (the Files extension) is loaded from source by
+# nautilus-python; byte-compiling it would only add unpackaged .pyc files.
+%global __brp_python_bytecompile %{nil}
+
 Name:           nanago
 Version:        %{nanago_version}
 Release:        1%{?dist}
@@ -39,6 +43,8 @@ BuildRequires:  pkgconfig(libadwaita-1) >= 1.8
 Requires:       gtk4 >= 4.10
 Requires:       libadwaita >= 1.8
 Requires:       hicolor-icon-theme
+# The right-click menu in Files (Nautilus); the app works without it.
+Recommends:     nautilus-python
 
 %description
 Nanago is a native GNOME (GTK4 / libadwaita) archive manager: open, browse,
@@ -104,6 +110,7 @@ appstreamcli validate --no-net %{buildroot}%{_metainfodir}/io.github.TheKeiki.Na
 %{_metainfodir}/io.github.TheKeiki.Nanago.metainfo.xml
 %{_datadir}/icons/hicolor/scalable/apps/io.github.TheKeiki.Nanago.svg
 %{_datadir}/glib-2.0/schemas/io.github.TheKeiki.Nanago.gschema.xml
+%{_datadir}/nautilus-python/extensions/nanago_nautilus.py
 
 %changelog
 * Wed Dec 16 2026 Keiki - 1.0.0-1

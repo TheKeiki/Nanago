@@ -1424,3 +1424,54 @@ msgstr "Nanago no pudo leer estos ficheros:\n{}"
 #: crates/septima-gtk/src/window.rs
 msgid "and {} more"
 msgstr "y {} más"
+
+#: data/ui/window.blp
+msgid "_Right-Click Menu in Files…"
+msgstr "Menú de clic _derecho en Archivos…"
+
+#: crates/septima-gtk/src/nautilus_menu.rs
+msgid "Right-Click Menu in Files"
+msgstr "Menú de clic derecho en Archivos"
+
+#: crates/septima-gtk/src/nautilus_menu.rs
+msgid "Copied"
+msgstr "Copiado"
+
+#: crates/septima-gtk/src/nautilus_menu.rs
+msgid ""
+"Nanago can add a “Nanago” entry to the right-click menu of Files, to "
+"compress your selection or extract archives. A Flatpak can't change the "
+"system, so this has to be done by hand, once."
+msgstr ""
+"Nanago puede agregar una entrada «Nanago» al menú de clic derecho de "
+"Archivos, para comprimir tu selección o extraer comprimidos. Un Flatpak "
+"no puede modificar el sistema, así que esto se hace a mano, una sola "
+"vez."
+
+#: crates/septima-gtk/src/nautilus_menu.rs
+msgid ""
+"Install the nautilus-python package from your distribution (on Fedora: "
+"sudo dnf install nautilus-python)."
+msgstr ""
+"Instala el paquete nautilus-python de tu distribución (en Fedora: sudo "
+"dnf install nautilus-python)."
+
+#: crates/septima-gtk/src/nautilus_menu.rs
+msgid "Paste this in a terminal. It copies the extension and restarts Files:"
+msgstr "Pega esto en una terminal. Copia la extensión y reinicia Archivos:"
+
+#: crates/septima-gtk/src/nautilus_menu.rs
+msgid "If the menu stops working after Nanago is updated, repeat step 2."
+msgstr ""
+"Si el menú deja de funcionar después de actualizar Nanago, repite el "
+"paso 2."
+
+#: crates/septima-gtk/src/nautilus_menu.rs
+msgid ""
+"The “Nanago” entry in the right-click menu of Files comes with the "
+"installation. If you don't see it, install the nautilus-python package "
+"and restart Files with this command:"
+msgstr ""
+"La entrada «Nanago» del menú de clic derecho de Archivos viene con la "
+"instalación. Si no la ves, instala el paquete nautilus-python y reinicia "
+"Archivos con este comando:"

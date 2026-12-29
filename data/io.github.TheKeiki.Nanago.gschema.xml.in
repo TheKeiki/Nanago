@@ -11,6 +11,14 @@
         stored.
       </description>
     </key>
+    <key name="nautilus-hint-shown" type="b">
+      <default>false</default>
+      <summary>Right-click menu window shown</summary>
+      <description>
+        The Flatpak shows how to add the right-click menu to Files the first
+        time it starts. Set once that window has been shown.
+      </description>
+    </key>
     <key name="language" type="s">
       <choices>
         <choice value="en"/>

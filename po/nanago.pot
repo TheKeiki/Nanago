@@ -1409,3 +1409,43 @@ msgstr ""
 #: crates/septima-gtk/src/window.rs
 msgid "and {} more"
 msgstr ""
+
+#: data/ui/window.blp
+msgid "_Right-Click Menu in Files…"
+msgstr ""
+
+#: crates/septima-gtk/src/nautilus_menu.rs
+msgid "Right-Click Menu in Files"
+msgstr ""
+
+#: crates/septima-gtk/src/nautilus_menu.rs
+msgid "Copied"
+msgstr ""
+
+#: crates/septima-gtk/src/nautilus_menu.rs
+msgid ""
+"Nanago can add a “Nanago” entry to the right-click menu of Files, to "
+"compress your selection or extract archives. A Flatpak can't change the "
+"system, so this has to be done by hand, once."
+msgstr ""
+
+#: crates/septima-gtk/src/nautilus_menu.rs
+msgid ""
+"Install the nautilus-python package from your distribution (on Fedora: "
+"sudo dnf install nautilus-python)."
+msgstr ""
+
+#: crates/septima-gtk/src/nautilus_menu.rs
+msgid "Paste this in a terminal. It copies the extension and restarts Files:"
+msgstr ""
+
+#: crates/septima-gtk/src/nautilus_menu.rs
+msgid "If the menu stops working after Nanago is updated, repeat step 2."
+msgstr ""
+
+#: crates/septima-gtk/src/nautilus_menu.rs
+msgid ""
+"The “Nanago” entry in the right-click menu of Files comes with the "
+"installation. If you don't see it, install the nautilus-python package "
+"and restart Files with this command:"
+msgstr ""

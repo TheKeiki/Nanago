@@ -12,5 +12,6 @@ crates/septima-gtk/src/archive_view.rs
 crates/septima-gtk/src/create_dialog.rs
 crates/septima-gtk/src/hash_dialog.rs
 crates/septima-gtk/src/help.rs
+crates/septima-gtk/src/nautilus_menu.rs
 crates/septima-gtk/src/progress_row.rs
 crates/septima-gtk/src/window.rs

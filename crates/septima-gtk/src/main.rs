@@ -10,6 +10,7 @@ mod entry_object;
 mod hash_dialog;
 mod help;
 mod job_queue;
+mod nautilus_menu;
 mod preset;
 mod preview;
 mod progress_row;
@@ -85,6 +86,7 @@ fn main() -> glib::ExitCode {
     app.connect_activate(|app| {
         let window = window_for(app);
         present(&window);
+        nautilus_menu::maybe_show_hint(&window);
         #[cfg(feature = "shots")]
         shots::maybe_start(app, &window);
     });
@@ -160,6 +162,9 @@ fn setup_app_actions(app: &adw::Application) {
     let capabilities = gio::ActionEntry::builder("capabilities")
         .activate(|app: &adw::Application, _, _| help::present(&window_for(app)))
         .build();
+    let nautilus_menu_action = gio::ActionEntry::builder("nautilus-menu")
+        .activate(|app: &adw::Application, _, _| nautilus_menu::present(&window_for(app)))
+        .build();
     let quit = gio::ActionEntry::builder("quit")
         .activate(|app: &adw::Application, _, _| app.quit())
         .build();
@@ -203,7 +208,7 @@ fn setup_app_actions(app: &adw::Application) {
             app.quit();
         })
         .build();
-    app.add_action_entries([about, shortcuts, capabilities, quit, restart]);
+    app.add_action_entries([about, shortcuts, capabilities, nautilus_menu_action, quit, restart]);
 }
 
 fn window_for(app: &adw::Application) -> SeptimaWindow {

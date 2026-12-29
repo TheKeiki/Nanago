@@ -89,6 +89,9 @@ mod imp {
         pub locked_banner: TemplateChild<adw::Banner>,
         /// The floating window that lists the running jobs; built on first use.
         pub jobs: OnceCell<JobsUi>,
+        /// The window was opened only to run a command-line job (the file
+        /// manager's menu): it closes once nothing is left to do or show.
+        pub close_when_idle: Cell<bool>,
         /// Holds extract and create jobs back so only a few `7zz` run at once.
         pub job_gate: RefCell<JobGate<Box<dyn FnOnce()>>>,
         /// The currently open archive, used as the extract source.
@@ -2020,22 +2023,17 @@ impl SeptimaWindow {
             return;
         }
 
-        let (summary, folder, report, failed, quiet, close_when_done) = {
+        let (summary, folder, report, failed, quiet) = {
             let run = run.borrow();
-            (
-                run.summary(),
-                run.common_folder(),
-                run.report(),
-                run.has_failures(),
-                run.is_quiet(),
-                run.closes_when_done(),
-            )
+            (run.summary(), run.common_folder(), run.report(), run.has_failures(), run.is_quiet())
         };
         if let (Some(summary), false) = (summary, quiet) {
             self.show_folder_toast(&summary, folder.as_deref());
         }
         match report {
             Some(report) => {
+                // The alert belongs to this window, so it has to stay.
+                self.imp().close_when_idle.set(false);
                 // Warnings alone (a checksum file, a delete) aren't failures.
                 let heading = if failed {
                     gettext("Some Archives Failed")
@@ -2044,10 +2042,19 @@ impl SeptimaWindow {
                 };
                 self.show_alert(&heading, &report);
             }
-            // A window opened only for this job has nothing left to show.
-            // With a report, it stays: the alert belongs to it.
-            None if close_when_done => gtk::prelude::GtkWindowExt::close(self),
-            None => {}
+            None => self.close_if_idle(),
+        }
+    }
+
+    /// A window opened only for a command-line job closes when the last job
+    /// is done, unless an archive has been opened in it meanwhile.
+    fn close_if_idle(&self) {
+        let imp = self.imp();
+        if imp.close_when_idle.get()
+            && imp.archive_path.borrow().is_none()
+            && self.jobs_ui().rows.first_child().is_none()
+        {
+            gtk::prelude::GtkWindowExt::close(self);
         }
     }
 
@@ -2101,19 +2108,22 @@ impl SeptimaWindow {
 
     /// `--extract-to`: extract every archive in `files` straight into `dest`,
     /// asking nothing. Files already there are kept (the new ones are
-    /// renamed). The run is quiet: no summary toast, and with
-    /// `close_when_done` the window closes itself after a clean run, since
-    /// it was opened only for this. Problems and passwords still ask.
-    pub fn extract_into(&self, dest: PathBuf, files: Vec<gio::File>, close_when_done: bool) {
+    /// renamed). The run is quiet: no summary toast, and with `opened_for_this`
+    /// the window closes itself once the work ends cleanly (see
+    /// `close_if_idle`). Problems and passwords still ask.
+    pub fn extract_into(&self, dest: PathBuf, files: Vec<gio::File>, opened_for_this: bool) {
+        if opened_for_this {
+            self.imp().close_when_idle.set(true);
+        }
         // Say which ones, not just that some failed: a path with spaces that
         // lost its quotes shows up here as the pieces it was split into.
         let (archives, unreadable): (Vec<PathBuf>, Vec<PathBuf>) = collapse_volume_parts(files)
             .into_iter()
             .map(|f| f.path().unwrap_or_else(|| PathBuf::from(f.uri().as_str())))
             .partition(|p| std::fs::File::open(p).is_ok());
-        // The window stays when something went wrong: the alert belongs to it.
-        let close_when_done = close_when_done && unreadable.is_empty();
         if !unreadable.is_empty() {
+            // The window stays when something went wrong: the alert belongs to it.
+            self.imp().close_when_idle.set(false);
             let shown: Vec<String> = unreadable.iter().map(|p| p.display().to_string()).collect();
             let body = gettext("Nanago couldn't read these files:\n{}")
                 .replacen("{}", &shown.iter().take(5).cloned().collect::<Vec<_>>().join("\n"), 1);
@@ -2129,6 +2139,7 @@ impl SeptimaWindow {
             }
         }
         if let Err(err) = std::fs::create_dir_all(&dest) {
+            self.imp().close_when_idle.set(false);
             self.show_error(&format!("{} {err}", gettext("Couldn't create the destination folder:")));
             return;
         }
@@ -2136,7 +2147,7 @@ impl SeptimaWindow {
         let run = Rc::new(RefCell::new(
             BatchRun::new(BatchKind::Extract, archives.len())
                 .with_overwrite(overwrite)
-                .with_quiet(close_when_done),
+                .with_quiet(),
         ));
         for archive in archives {
             self.start_extract(archive, dest.clone(), None, overwrite, false, Some(run.clone()));
