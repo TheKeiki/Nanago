@@ -4,7 +4,7 @@
 
 <div align="center">
 
-[![Release](https://img.shields.io/badge/release-Nanago%201.0-green)](https://github.com/TheKeiki/Nanago/releases/tag/v1.0.0)
+[![Release](https://img.shields.io/badge/release-Nanago%201.1-green)](https://github.com/TheKeiki/Nanago/releases/tag/v1.1.0)
 [![License](https://img.shields.io/badge/license-GPL%203.0-blue)](https://www.gnu.org/licenses/gpl-3.0.en.html)
 [![Toolkit](https://img.shields.io/badge/toolkit-GTK4-orange)](https://www.gtk.org)
 
@@ -57,13 +57,13 @@ Download the package for your system from the [latest release](https://github.co
 
 **Flatpak (any distribution)**
 ```
-flatpak install --user Nanago-1.0.0.flatpak
+flatpak install --user Nanago-1.1.0.flatpak
 ```
 The GNOME runtime comes from Flathub, so the Flathub remote must be enabled.
 
 **Fedora (RPM)**
 ```
-sudo dnf install ./nanago-1.0.0-1.fc44.x86_64.rpm
+sudo dnf install ./nanago-1.1.0-1.fc44.x86_64.rpm
 ```
 The RPM is built on Fedora 44. On other versions or distributions, use the Flatpak or build from source.
 

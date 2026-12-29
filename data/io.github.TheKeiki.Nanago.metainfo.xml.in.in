@@ -26,6 +26,21 @@
   </developer>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.1.0" date="2026-12-29">
+      <description>
+        <p>A right-click menu in Files, a Type column, sortable columns and a floating progress window.</p>
+        <ul>
+          <li>Right-click menu in Files (Nautilus): compress your selection, extract here, or extract into a folder named after the archive. The Flatpak shows how to turn it on, once.</li>
+          <li>Extracting from that menu shows only a small progress window, and closes when it is done.</li>
+          <li>Double-click opens a file from inside the archive with its default app, and asks first if it looks like a program or a script.</li>
+          <li>A Type column replaces Method, and every column sorts when you click its header.</li>
+          <li>Progress shows in one floating window with a single Cancel that stops everything.</li>
+          <li>Column resizing fixed.</li>
+          <li>New --add and --extract-to command-line options.</li>
+          <li>When files can't be read, the error now lists which ones.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.0.0" date="2026-12-16">
       <description>
         <p>Split archives, instant drag and drop, and the first RPM and Flatpak packages.</p>

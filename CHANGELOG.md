@@ -5,6 +5,35 @@ What changed in each release of Nanago, newest first. Nanago is a fork of
 entries up to 0.7.0 are Septima's own history. The same notes, in shorter
 form, are in the app's About window.
 
+## 1.1.0 — 2026-12-29
+
+A right-click menu in Files, a Type column, sortable columns and a floating
+progress window.
+
+- **Right-click menu in Files** — a *Nanago* submenu with *Compress…*, and,
+  when everything selected is an archive, *Extract Here* and *Extract to
+  "name"* (or *Extract Each to Its Own Folder* for several). It is a
+  nautilus-python extension that the RPM installs. In the Flatpak, *Right-Click
+  Menu in Files…* in the main menu (and a window the first time it starts)
+  shows the steps to turn it on, once.
+- **Extracting from the menu stays out of the way** — only a small progress
+  window shows, and Nanago quits when it is done. If something fails or needs
+  a password, the main window opens to say so. Files that already exist are
+  kept and the new ones are renamed.
+- **Command line** — `nanago --add FILE…` opens New Archive with those files
+  and folders in it; `nanago --extract-to DIR FILE…` extracts the archives into
+  `DIR` without asking. `--help` lists them.
+- **Open from inside an archive** — double-click opens a file with its default
+  app, or the *Open With* window when there is none. Anything that looks like a
+  program or a script asks first.
+- **Type column** — replaces Method, like WinRAR: "File folder", "JPG File".
+- **Sortable columns** — click a header to sort by Name, Type, Size, Date or
+  CRC.
+- **One progress window** — jobs show in a floating window with a single
+  *Cancel* that stops the whole batch, instead of the bottom panel.
+- **Fixes** — resizing columns, and when files can't be read, the error lists
+  which ones. Their messages are now translated to Spanish.
+
 ## 1.0.0 — 2026-12-16
 
 Split archives, instant drag and drop, and the first RPM and Flatpak packages.

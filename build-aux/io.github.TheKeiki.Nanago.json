@@ -55,7 +55,7 @@
           "//": "Release build: the tagged release of this checkout (create the tag first).",
           "type": "git",
           "path": "..",
-          "tag": "v1.0.0"
+          "tag": "v1.1.0"
         },
         "cargo-sources.json"
       ]

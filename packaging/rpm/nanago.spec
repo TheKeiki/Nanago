@@ -2,7 +2,7 @@
 # tarball and 7-Zip ZS is compiled from its release tarball. Use
 # build-aux/build-rpm.sh to prepare the sources and run rpmbuild.
 
-%{!?nanago_version:%global nanago_version 1.0.0}
+%{!?nanago_version:%global nanago_version 1.1.0}
 %global zs_tag  v26.05-v1.5.7-R1
 %global zs_dir  7zip-zs
 
@@ -113,5 +113,11 @@ appstreamcli validate --no-net %{buildroot}%{_metainfodir}/io.github.TheKeiki.Na
 %{_datadir}/nautilus-python/extensions/nanago_nautilus.py
 
 %changelog
+* Tue Dec 29 2026 Keiki - 1.1.0-1
+- Right-click menu in Files (Nautilus), via the nautilus-python extension.
+- --add and --extract-to command-line options.
+- Type column, sortable columns, and a floating progress window.
+- Double-click opens a file with its default app.
+
 * Wed Dec 16 2026 Keiki - 1.0.0-1
 - First RPM package.

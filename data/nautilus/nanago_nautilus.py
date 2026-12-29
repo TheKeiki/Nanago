@@ -201,7 +201,12 @@ class NanagoMenu(GObject.GObject, Nautilus.MenuProvider):
         if self._types is None:
             types = set()
             for app_id in APP_IDS:
-                info = Gio.DesktopAppInfo.new(app_id + ".desktop")
+                try:
+                    info = Gio.DesktopAppInfo.new(app_id + ".desktop")
+                except TypeError:
+                    # PyGObject raises, rather than returning None, for a
+                    # .desktop file that isn't installed (the other edition).
+                    continue
                 if info is not None:
                     types.update(info.get_supported_types() or [])
             self._types = tuple(types) or FALLBACK_TYPES
