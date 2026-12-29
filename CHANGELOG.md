@@ -10,29 +10,26 @@ form, are in the app's About window.
 A right-click menu in Files, a Type column, sortable columns and a floating
 progress window.
 
-- **Right-click menu in Files** — a *Nanago* submenu with *Compress…*, and,
-  when everything selected is an archive, *Extract Here* and *Extract to
-  "name"* (or *Extract Each to Its Own Folder* for several). It is a
-  nautilus-python extension that the RPM installs. In the Flatpak, *Right-Click
-  Menu in Files…* in the main menu (and a window the first time it starts)
-  shows the steps to turn it on, once.
-- **Extracting from the menu stays out of the way** — only a small progress
+- **Right-click menu in Files** — Added an nautilus-python extension for a *Nanago* submenu with *Compress…*, *Extract Here* and *Extract to "name"* (or *Extract Each to Its Own Folder* for several). In the Flatpak, added a window that loaded the first time it starts,
+  shows the manual steps to add the extension and menu, since Flatpaks have permission and access restrictions outside their sandbox.
+- **FLoating window for extraction from the Files/Nautilus Menu** — only a small progress
   window shows, and Nanago quits when it is done. If something fails or needs
   a password, the main window opens to say so. Files that already exist are
   kept and the new ones are renamed.
 - **Command line** — `nanago --add FILE…` opens New Archive with those files
   and folders in it; `nanago --extract-to DIR FILE…` extracts the archives into
   `DIR` without asking. `--help` lists them.
-- **Open from inside an archive** — double-click opens a file with its default
-  app, or the *Open With* window when there is none. Anything that looks like a
+- **Open a file on double click** — double-click opens a file without extraction with its default
+  app or the *Open With* window when there is none. Anything that looks like a
   program or a script asks first.
-- **Type column** — replaces Method, like WinRAR: "File folder", "JPG File".
+- **New 'Type' column** — replaces the Method column
 - **Sortable columns** — click a header to sort by Name, Type, Size, Date or
   CRC.
 - **One progress window** — jobs show in a floating window with a single
-  *Cancel* that stops the whole batch, instead of the bottom panel.
+  *Cancel* button that stops the whole batch, instead of the bottom panel.
 - **Fixes** — resizing columns, and when files can't be read, the error lists
-  which ones. Their messages are now translated to Spanish.
+  which ones.
+- **Spanish translations for new items**
 
 ## 1.0.0 — 2026-12-16
 
