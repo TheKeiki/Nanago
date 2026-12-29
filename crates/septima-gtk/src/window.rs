@@ -1,4 +1,4 @@
-use std::cell::{Cell, RefCell};
+use std::cell::{Cell, OnceCell, RefCell};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::atomic::Ordering;
@@ -87,16 +87,8 @@ mod imp {
         /// given: names only, no drag-out.
         #[template_child]
         pub locked_banner: TemplateChild<adw::Banner>,
-        #[template_child]
-        pub jobs_revealer: TemplateChild<gtk::Revealer>,
-        #[template_child]
-        pub jobs_box: TemplateChild<gtk::Box>,
-        #[template_child]
-        pub jobs_header: TemplateChild<gtk::Box>,
-        #[template_child]
-        pub jobs_label: TemplateChild<gtk::Label>,
-        #[template_child]
-        pub jobs_scroller: TemplateChild<gtk::ScrolledWindow>,
+        /// The floating window that lists the running jobs; built on first use.
+        pub jobs: OnceCell<JobsUi>,
         /// Holds extract and create jobs back so only a few `7zz` run at once.
         pub job_gate: RefCell<JobGate<Box<dyn FnOnce()>>>,
         /// The currently open archive, used as the extract source.
@@ -128,11 +120,6 @@ mod imp {
         #[template_callback]
         fn on_batch_extract_clicked(&self) {
             self.obj().batch_extract_dialog();
-        }
-
-        #[template_callback]
-        fn on_cancel_all_clicked(&self) {
-            self.obj().cancel_all_jobs();
         }
     }
 
@@ -1393,9 +1380,7 @@ impl SeptimaWindow {
     ) {
         let name = file_name(&archive);
         let row = SeptimaProgressRow::new(&format!("{}: {name}", gettext("Extracting")));
-        let imp = self.imp();
-        imp.jobs_box.append(&row);
-        imp.jobs_revealer.set_reveal_child(true);
+        self.add_job_row(&row);
 
         let cancel = septima_engine::new_cancel_token();
         let cancel_ui = cancel.clone();
@@ -1607,8 +1592,7 @@ impl SeptimaWindow {
             return;
         }
         let row = SeptimaProgressRow::new(&format!("{}: {name}", gettext("Opening")));
-        imp.jobs_box.append(&row);
-        imp.jobs_revealer.set_reveal_child(true);
+        self.add_job_row(&row);
 
         let cancel = septima_engine::new_cancel_token();
         let cancel_ui = cancel.clone();
@@ -1868,10 +1852,7 @@ impl SeptimaWindow {
     /// gives its slots back, which lets the next ones in.
     fn finish_job(&self, row: &SeptimaProgressRow, ticket: Option<&JobTicket>) {
         let imp = self.imp();
-        imp.jobs_box.remove(row);
-        if imp.jobs_box.first_child().is_none() {
-            imp.jobs_revealer.set_reveal_child(false);
-        }
+        self.remove_job_row(row);
         if let Some(ticket) = ticket.filter(|t| t.started.get()) {
             imp.job_gate.borrow_mut().release(ticket.slots);
         }
@@ -1882,9 +1863,10 @@ impl SeptimaWindow {
     /// Cancel All. Shown once there is more than one job.
     fn update_jobs_header(&self) {
         let imp = self.imp();
+        let ui = self.jobs_ui();
         let mut rows = 0usize;
         let mut row_height = 0;
-        let mut child = imp.jobs_box.first_child();
+        let mut child = ui.rows.first_child();
         while let Some(widget) = child {
             rows += 1;
             row_height = row_height.max(widget.measure(gtk::Orientation::Vertical, -1).1);
@@ -1894,11 +1876,11 @@ impl SeptimaWindow {
         let shown = rows.min(JOB_ROWS_SHOWN) as i32;
         // GTK insists min <= max at every step, so clear min before moving max.
         let height = shown * row_height;
-        imp.jobs_scroller.set_min_content_height(-1);
-        imp.jobs_scroller.set_max_content_height(height.max(1));
-        imp.jobs_scroller.set_min_content_height(height);
+        ui.scroller.set_min_content_height(-1);
+        ui.scroller.set_max_content_height(height.max(1));
+        ui.scroller.set_min_content_height(height);
         let waiting = imp.job_gate.borrow().waiting();
-        imp.jobs_header.set_visible(rows >= 2);
+        ui.summary.set_visible(rows >= 2);
         let text = if waiting > 0 {
             gettext("{running} running, {waiting} waiting")
                 .replace("{running}", &rows.saturating_sub(waiting).to_string())
@@ -1906,13 +1888,59 @@ impl SeptimaWindow {
         } else {
             gettext("{running} running").replace("{running}", &rows.to_string())
         };
-        imp.jobs_label.set_label(&text);
+        ui.summary.set_label(&text);
+    }
+
+    /// The jobs window, built the first time it is needed.
+    fn jobs_ui(&self) -> &JobsUi {
+        self.imp().jobs.get_or_init(|| JobsUi::new(self))
+    }
+
+    /// Put a job's row in the jobs window. The window itself only appears if
+    /// the work is still going after a moment: most jobs end before that, and
+    /// a window that flashes open and shut is worse than none.
+    fn add_job_row(&self, row: &SeptimaProgressRow) {
+        let ui = self.jobs_ui();
+        row.hide_cancel_button();
+        ui.rows.append(row);
+        ui.cancel.set_sensitive(true);
+        if ui.shown.get() || ui.pending.borrow().is_some() {
+            return;
+        }
+        let window = self.downgrade();
+        let id = glib::timeout_add_local_once(JOBS_WINDOW_DELAY, move || {
+            let Some(window) = window.upgrade() else {
+                return;
+            };
+            let ui = window.jobs_ui();
+            ui.pending.take();
+            if ui.rows.first_child().is_some() && !ui.shown.get() {
+                ui.shown.set(true);
+                ui.dialog.present(Some(&window));
+            }
+        });
+        ui.pending.replace(Some(id));
+    }
+
+    /// Take a finished job's row out; the last one closes the jobs window.
+    fn remove_job_row(&self, row: &SeptimaProgressRow) {
+        let ui = self.jobs_ui();
+        ui.rows.remove(row);
+        if ui.rows.first_child().is_some() {
+            return;
+        }
+        if let Some(id) = ui.pending.take() {
+            id.remove();
+        }
+        if ui.shown.get() {
+            ui.dialog.force_close();
+        }
     }
 
     /// Cancel every job in the list, running or waiting.
     fn cancel_all_jobs(&self) {
         let mut rows = Vec::new();
-        let mut child = self.imp().jobs_box.first_child();
+        let mut child = self.jobs_ui().rows.first_child();
         while let Some(widget) = child {
             child = widget.next_sibling();
             if let Ok(row) = widget.downcast::<SeptimaProgressRow>() {
@@ -2315,8 +2343,7 @@ impl SeptimaWindow {
         let output = req.output.clone();
         let row = SeptimaProgressRow::new(&format!("{}: {}", gettext("Creating"), file_name(&output)));
         let imp = self.imp();
-        imp.jobs_box.append(&row);
-        imp.jobs_revealer.set_reveal_child(true);
+        self.add_job_row(&row);
 
         let cancel = septima_engine::new_cancel_token();
         let cancel_ui = cancel.clone();
@@ -2481,8 +2508,7 @@ impl SeptimaWindow {
     fn run_test_job(&self, archive: PathBuf, password: Option<String>) {
         let row = SeptimaProgressRow::new(&format!("{}: {}", gettext("Testing"), file_name(&archive)));
         let imp = self.imp();
-        imp.jobs_box.append(&row);
-        imp.jobs_revealer.set_reveal_child(true);
+        self.add_job_row(&row);
 
         let cancel = septima_engine::new_cancel_token();
         let cancel_ui = cancel.clone();
@@ -2769,6 +2795,88 @@ impl SeptimaWindow {
 
 /// The job list shows this many rows before it scrolls.
 const JOB_ROWS_SHOWN: usize = 5;
+
+/// How long a job runs before the jobs window opens for it.
+const JOBS_WINDOW_DELAY: std::time::Duration = std::time::Duration::from_millis(400);
+
+/// The floating window that shows what is running: one progress row per job
+/// and a single Cancel that stops them all. It blocks the main window while
+/// open, as the progress window of WinRAR does.
+#[derive(Debug)]
+struct JobsUi {
+    dialog: adw::Dialog,
+    /// "3 running, 2 waiting" — only with more than one job.
+    summary: gtk::Label,
+    scroller: gtk::ScrolledWindow,
+    rows: gtk::Box,
+    cancel: gtk::Button,
+    /// The timer that opens the window, while it is still waiting.
+    pending: RefCell<Option<glib::SourceId>>,
+    /// Whether the window is open.
+    shown: Cell<bool>,
+}
+
+impl JobsUi {
+    fn new(window: &SeptimaWindow) -> Self {
+        let rows = gtk::Box::new(gtk::Orientation::Vertical, 0);
+        let scroller = gtk::ScrolledWindow::builder()
+            .hscrollbar_policy(gtk::PolicyType::Never)
+            .child(&rows)
+            .build();
+        let summary = gtk::Label::builder()
+            .xalign(0.0)
+            .visible(false)
+            .css_classes(["dim-label", "caption"])
+            .build();
+        let cancel = gtk::Button::builder()
+            .label(gettext("Cancel"))
+            .halign(gtk::Align::Center)
+            .css_classes(["pill"])
+            .build();
+        let content = gtk::Box::builder()
+            .orientation(gtk::Orientation::Vertical)
+            .spacing(12)
+            .margin_top(18)
+            .margin_bottom(18)
+            .margin_start(18)
+            .margin_end(18)
+            .width_request(420)
+            .build();
+        content.append(&summary);
+        content.append(&scroller);
+        content.append(&cancel);
+
+        // Esc and the like can't close it: they ask to cancel instead.
+        let dialog = adw::Dialog::builder()
+            .child(&content)
+            .follows_content_size(true)
+            .can_close(false)
+            .build();
+
+        let weak = window.downgrade();
+        cancel.connect_clicked(move |button| {
+            button.set_sensitive(false);
+            if let Some(window) = weak.upgrade() {
+                window.cancel_all_jobs();
+            }
+        });
+        let weak = window.downgrade();
+        dialog.connect_close_attempt(move |_| {
+            if let Some(window) = weak.upgrade() {
+                window.jobs_ui().cancel.set_sensitive(false);
+                window.cancel_all_jobs();
+            }
+        });
+        let weak = window.downgrade();
+        dialog.connect_closed(move |_| {
+            if let Some(window) = weak.upgrade() {
+                window.jobs_ui().shown.set(false);
+            }
+        });
+
+        Self { dialog, summary, scroller, rows, cancel, pending: RefCell::new(None), shown: Cell::new(false) }
+    }
+}
 
 /// Longer reports than this scroll inside their dialog.
 const REPORT_LINES_BEFORE_SCROLL: usize = 8;

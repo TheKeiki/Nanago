@@ -100,6 +100,12 @@ impl SeptimaProgressRow {
         }
     }
 
+    /// Hide the row's own cancel button: the jobs window has one Cancel for
+    /// everything. `cancel()` still works.
+    pub fn hide_cancel_button(&self) {
+        self.imp().cancel_button.set_visible(false);
+    }
+
     /// Press this row's cancel button (for Cancel All).
     pub fn cancel(&self) {
         self.imp().cancel_button.emit_clicked();

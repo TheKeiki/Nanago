@@ -100,53 +100,6 @@ template $SeptimaWindow: Adw.ApplicationWindow {
       button-clicked => $on_unlock_clicked() swapped;
     }
 
-    [bottom]
-    Gtk.Revealer jobs_revealer {
-      transition-type: slide_up;
-
-      Gtk.Box {
-        orientation: vertical;
-
-        Gtk.Box jobs_header {
-          visible: false;
-          spacing: 12;
-          margin-start: 12;
-          margin-end: 6;
-          margin-top: 6;
-
-          Gtk.Label jobs_label {
-            xalign: 0;
-            hexpand: true;
-
-            styles [
-              "dim-label",
-              "caption",
-            ]
-          }
-
-          Gtk.Button {
-            label: _("Cancel All");
-            clicked => $on_cancel_all_clicked() swapped;
-
-            styles [
-              "flat",
-            ]
-          }
-        }
-
-        // A big batch lists every archive; past a few rows the list scrolls
-        // rather than pushing the window's content off the screen. Its
-        // height is set in code (update_jobs_header) from the row count.
-        Gtk.ScrolledWindow jobs_scroller {
-          hscrollbar-policy: never;
-
-          Gtk.Box jobs_box {
-            orientation: vertical;
-          }
-        }
-      }
-    }
-
     content: Adw.ToastOverlay toast_overlay {
       Gtk.Stack stack {
         Gtk.StackPage {
