@@ -24,6 +24,8 @@ mod config {
     include!(concat!(env!("OUT_DIR"), "/config.rs"));
 }
 
+use std::path::PathBuf;
+
 use adw::prelude::*;
 use gtk::{gio, glib};
 
@@ -68,8 +70,9 @@ fn main() -> glib::ExitCode {
 
     let app = adw::Application::builder()
         .application_id(config::APP_ID)
-        .flags(gio::ApplicationFlags::HANDLES_OPEN)
+        .flags(gio::ApplicationFlags::HANDLES_OPEN | gio::ApplicationFlags::HANDLES_COMMAND_LINE)
         .build();
+    add_command_line_options(&app);
 
     for (action, accel, scope) in about::SHORTCUTS {
         if *scope == about::Scope::App {
@@ -92,8 +95,59 @@ fn main() -> glib::ExitCode {
         window.open_files(files.to_vec());
         present(&window);
     });
+    app.connect_command_line(|app, cmd| {
+        let options = cmd.options_dict();
+        // Everything left after the options is a file or folder; the first
+        // argument is the program itself. Relative paths resolve against the
+        // folder the command was run from, even when another instance
+        // is the one that gets it.
+        let files: Vec<gio::File> =
+            cmd.arguments().iter().skip(1).map(|arg| cmd.create_file_for_arg(arg)).collect();
+        let extract_to = options.lookup::<PathBuf>("extract-to").ok().flatten();
+
+        if let Some(dest) = extract_to {
+            // A window opened just for this job closes itself afterwards.
+            let opened_for_this = app.active_window().is_none();
+            let window = window_for(app);
+            window.extract_into(dest, files, opened_for_this);
+            present(&window);
+        } else if options.contains("add") {
+            let window = window_for(app);
+            window.add_to_new_archive(files);
+            present(&window);
+        } else if files.is_empty() {
+            app.activate();
+        } else {
+            let window = window_for(app);
+            window.open_files(files);
+            present(&window);
+        }
+        glib::ExitCode::SUCCESS
+    });
 
     app.run()
+}
+
+/// The options the file manager's menu uses (see `data/nautilus/`). Plain
+/// files on the command line still just open.
+fn add_command_line_options(app: &adw::Application) {
+    app.set_option_context_parameter_string(Some("[FILE...]"));
+    app.add_main_option(
+        "add",
+        glib::Char::from(0u8),
+        glib::OptionFlags::NONE,
+        glib::OptionArg::None,
+        "Start a new archive with the given files and folders",
+        None,
+    );
+    app.add_main_option(
+        "extract-to",
+        glib::Char::from(0u8),
+        glib::OptionFlags::NONE,
+        glib::OptionArg::Filename,
+        "Extract the given archives into DIR, without asking",
+        Some("DIR"),
+    );
 }
 
 fn setup_app_actions(app: &adw::Application) {

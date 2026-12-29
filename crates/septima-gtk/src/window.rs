@@ -2020,21 +2020,34 @@ impl SeptimaWindow {
             return;
         }
 
-        let (summary, folder, report, failed) = {
+        let (summary, folder, report, failed, quiet, close_when_done) = {
             let run = run.borrow();
-            (run.summary(), run.common_folder(), run.report(), run.has_failures())
+            (
+                run.summary(),
+                run.common_folder(),
+                run.report(),
+                run.has_failures(),
+                run.is_quiet(),
+                run.closes_when_done(),
+            )
         };
-        if let Some(summary) = summary {
+        if let (Some(summary), false) = (summary, quiet) {
             self.show_folder_toast(&summary, folder.as_deref());
         }
-        if let Some(report) = report {
-            // Warnings alone (a checksum file, a delete) aren't failures.
-            let heading = if failed {
-                gettext("Some Archives Failed")
-            } else {
-                gettext("Some Archives Had Problems")
-            };
-            self.show_alert(&heading, &report);
+        match report {
+            Some(report) => {
+                // Warnings alone (a checksum file, a delete) aren't failures.
+                let heading = if failed {
+                    gettext("Some Archives Failed")
+                } else {
+                    gettext("Some Archives Had Problems")
+                };
+                self.show_alert(&heading, &report);
+            }
+            // A window opened only for this job has nothing left to show.
+            // With a report, it stays: the alert belongs to it.
+            None if close_when_done => gtk::prelude::GtkWindowExt::close(self),
+            None => {}
         }
     }
 
@@ -2076,7 +2089,65 @@ impl SeptimaWindow {
     // --- Create ------------------------------------------------------------
 
     fn new_archive_dialog(&self) {
+        self.new_archive_dialog_with(Vec::new());
+    }
+
+    /// `--add`: the New Archive dialog with these files and folders already
+    /// in it, as sent by the file manager's right-click menu.
+    pub fn add_to_new_archive(&self, files: Vec<gio::File>) {
+        let paths = files.iter().filter_map(|f| f.path()).collect();
+        self.new_archive_dialog_with(paths);
+    }
+
+    /// `--extract-to`: extract every archive in `files` straight into `dest`,
+    /// asking nothing. Files already there are kept (the new ones are
+    /// renamed). The run is quiet: no summary toast, and with
+    /// `close_when_done` the window closes itself after a clean run, since
+    /// it was opened only for this. Problems and passwords still ask.
+    pub fn extract_into(&self, dest: PathBuf, files: Vec<gio::File>, close_when_done: bool) {
+        // Say which ones, not just that some failed: a path with spaces that
+        // lost its quotes shows up here as the pieces it was split into.
+        let (archives, unreadable): (Vec<PathBuf>, Vec<PathBuf>) = collapse_volume_parts(files)
+            .into_iter()
+            .map(|f| f.path().unwrap_or_else(|| PathBuf::from(f.uri().as_str())))
+            .partition(|p| std::fs::File::open(p).is_ok());
+        // The window stays when something went wrong: the alert belongs to it.
+        let close_when_done = close_when_done && unreadable.is_empty();
+        if !unreadable.is_empty() {
+            let shown: Vec<String> = unreadable.iter().map(|p| p.display().to_string()).collect();
+            let body = gettext("Nanago couldn't read these files:\n{}")
+                .replacen("{}", &shown.iter().take(5).cloned().collect::<Vec<_>>().join("\n"), 1);
+            let more = shown.len().saturating_sub(5);
+            let body = if more > 0 {
+                format!("{body}\n{}", gettext("and {} more").replacen("{}", &more.to_string(), 1))
+            } else {
+                body
+            };
+            self.show_error(&body);
+            if archives.is_empty() {
+                return;
+            }
+        }
+        if let Err(err) = std::fs::create_dir_all(&dest) {
+            self.show_error(&format!("{} {err}", gettext("Couldn't create the destination folder:")));
+            return;
+        }
+        let overwrite = OverwriteMode::RenameExtracted;
+        let run = Rc::new(RefCell::new(
+            BatchRun::new(BatchKind::Extract, archives.len())
+                .with_overwrite(overwrite)
+                .with_quiet(close_when_done),
+        ));
+        for archive in archives {
+            self.start_extract(archive, dest.clone(), None, overwrite, false, Some(run.clone()));
+        }
+    }
+
+    fn new_archive_dialog_with(&self, inputs: Vec<PathBuf>) {
         let dialog = SeptimaCreateDialog::new();
+        if !inputs.is_empty() {
+            dialog.add_inputs(inputs);
+        }
         let window = self.clone();
         dialog.connect_create(move |dlg| {
             let settings = dlg.settings();

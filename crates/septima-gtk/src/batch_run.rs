@@ -59,6 +59,12 @@ pub struct BatchRun {
     /// What to do with files already at a destination; reused by the
     /// end-of-round password retry so it extracts the same way.
     overwrite: septima_engine::OverwriteMode,
+    /// Started from the command line (the file manager's menu): no summary
+    /// toast at the end. Failures and password prompts still speak up.
+    quiet: bool,
+    /// With `quiet`: close the window once the run ends cleanly, because it
+    /// was opened only for this job.
+    close_when_done: bool,
 }
 
 impl BatchRun {
@@ -71,7 +77,25 @@ impl BatchRun {
             warnings: Vec::new(),
             delete_after: false,
             overwrite: septima_engine::OverwriteMode::RenameExtracted,
+            quiet: false,
+            close_when_done: false,
         }
+    }
+
+    /// Run without the end-of-run summary toast; `close_when_done` also has
+    /// the window close itself after a clean run (see `finish_batch`).
+    pub fn with_quiet(mut self, close_when_done: bool) -> Self {
+        self.quiet = true;
+        self.close_when_done = close_when_done;
+        self
+    }
+
+    pub fn is_quiet(&self) -> bool {
+        self.quiet
+    }
+
+    pub fn closes_when_done(&self) -> bool {
+        self.close_when_done
     }
 
     /// Set the run's delete-after choice (Extract only).
@@ -299,6 +323,21 @@ mod tests {
         assert!(run.record(&p("/a/5.7z"), failed("CRC failed")));
         assert_eq!(run.summary().as_deref(), Some("Extracted 2 archives · 2 failed"));
         assert_eq!(run.report().as_deref(), Some("2.7z: Data error\n5.7z: CRC failed"));
+    }
+
+    #[test]
+    fn quiet_runs_are_opt_in() {
+        let run = BatchRun::new(BatchKind::Extract, 1);
+        assert!(!run.is_quiet());
+        assert!(!run.closes_when_done());
+
+        let run = BatchRun::new(BatchKind::Extract, 1).with_quiet(false);
+        assert!(run.is_quiet());
+        assert!(!run.closes_when_done());
+
+        let run = BatchRun::new(BatchKind::Extract, 1).with_quiet(true);
+        assert!(run.is_quiet());
+        assert!(run.closes_when_done());
     }
 
     #[test]

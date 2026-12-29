@@ -1383,3 +1383,29 @@ msgstr ""
 #: data/io.github.TheKeiki.Nanago.metainfo.xml.in.in
 msgid "The legal section credits Septima and its author as the base project."
 msgstr ""
+
+#: crates/septima-gtk/src/window.rs
+msgid ""
+"Nanago couldn't read that file. If you dragged it in, open it with the Open "
+"Archive button instead — some apps hand over files in a way the sandbox "
+"can't access."
+msgstr ""
+
+#: crates/septima-gtk/src/window.rs
+msgid ""
+"Nanago couldn't read those files. If you dragged them in, use the Open "
+"Archive button instead — some apps hand over files in a way the sandbox "
+"can't access."
+msgstr ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "Couldn't create the destination folder:"
+msgstr ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "Nanago couldn't read these files:\n{}"
+msgstr ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "and {} more"
+msgstr ""

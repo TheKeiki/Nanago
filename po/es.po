@@ -1392,3 +1392,35 @@ msgstr "Nanago tiene su propio ícono, y la página de inicio lo muestra."
 #: data/io.github.TheKeiki.Nanago.metainfo.xml.in.in
 msgid "The legal section credits Septima and its author as the base project."
 msgstr "La sección legal reconoce a Septima y a su autor como proyecto base."
+
+#: crates/septima-gtk/src/window.rs
+msgid ""
+"Nanago couldn't read that file. If you dragged it in, open it with the Open "
+"Archive button instead — some apps hand over files in a way the sandbox "
+"can't access."
+msgstr ""
+"Nanago no pudo leer ese fichero. Si lo arrastraste, ábrelo mejor con el "
+"botón «Abrir archivo»; algunas aplicaciones entregan los ficheros de una "
+"forma que el sandbox no puede leer."
+
+#: crates/septima-gtk/src/window.rs
+msgid ""
+"Nanago couldn't read those files. If you dragged them in, use the Open "
+"Archive button instead — some apps hand over files in a way the sandbox "
+"can't access."
+msgstr ""
+"Nanago no pudo leer esos ficheros. Si los arrastraste, usa mejor el botón "
+"«Abrir archivo»; algunas aplicaciones entregan los ficheros de una forma que "
+"el sandbox no puede leer."
+
+#: crates/septima-gtk/src/window.rs
+msgid "Couldn't create the destination folder:"
+msgstr "No se pudo crear la carpeta de destino:"
+
+#: crates/septima-gtk/src/window.rs
+msgid "Nanago couldn't read these files:\n{}"
+msgstr "Nanago no pudo leer estos ficheros:\n{}"
+
+#: crates/septima-gtk/src/window.rs
+msgid "and {} more"
+msgstr "y {} más"
