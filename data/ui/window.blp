@@ -63,8 +63,9 @@ menu primary_menu {
     }
 
     item {
-      label: _("_Right-Click Menu in Files…");
+      label: _("_Right-Click Menu in GNOME Files…");
       action: "app.nautilus-menu";
+      hidden-when: "action-disabled";
     }
 
     item {

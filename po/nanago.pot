@@ -1411,11 +1411,11 @@ msgid "and {} more"
 msgstr ""
 
 #: data/ui/window.blp
-msgid "_Right-Click Menu in Files…"
+msgid "_Right-Click Menu in GNOME Files…"
 msgstr ""
 
 #: crates/septima-gtk/src/nautilus_menu.rs
-msgid "Right-Click Menu in Files"
+msgid "Right-Click Menu in GNOME Files"
 msgstr ""
 
 #: crates/septima-gtk/src/nautilus_menu.rs
@@ -1424,9 +1424,10 @@ msgstr ""
 
 #: crates/septima-gtk/src/nautilus_menu.rs
 msgid ""
-"Nanago can add a “Nanago” entry to the right-click menu of Files, to "
-"compress your selection or extract archives. A Flatpak can't change the "
-"system, so this has to be done by hand, once."
+"Nanago can add a “Nanago” entry to the right-click menu of GNOME Files "
+"(Nautilus), to compress your selection or extract archives. A Flatpak "
+"can't change the system, so this has to be done by hand, once. Other "
+"file managers aren't supported yet."
 msgstr ""
 
 #: crates/septima-gtk/src/nautilus_menu.rs
@@ -1445,7 +1446,15 @@ msgstr ""
 
 #: crates/septima-gtk/src/nautilus_menu.rs
 msgid ""
-"The “Nanago” entry in the right-click menu of Files comes with the "
-"installation. If you don't see it, install the nautilus-python package "
-"and restart Files with this command:"
+"The “Nanago” entry in the right-click menu of GNOME Files (Nautilus) "
+"comes with the installation. If you don't see it, install the "
+"nautilus-python package and restart Files with this command:"
+msgstr ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "Restart Files to see the Nanago menu"
+msgstr ""
+
+#: crates/septima-gtk/src/window.rs
+msgid "Restart Files"
 msgstr ""

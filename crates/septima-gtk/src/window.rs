@@ -2848,6 +2848,19 @@ impl SeptimaWindow {
         self.imp().toast_overlay.add_toast(adw::Toast::new(message));
     }
 
+    /// Right after an install Files is still running without the Nanago
+    /// right-click menu; offer to restart it. It stays until dismissed, and
+    /// the restart closes Files' windows, so it only happens on the click.
+    pub fn offer_files_restart(&self) {
+        let toast = adw::Toast::builder()
+            .title(gettext("Restart Files to see the Nanago menu"))
+            .button_label(gettext("Restart Files"))
+            .timeout(0)
+            .build();
+        toast.connect_button_clicked(|_| crate::nautilus_menu::restart_files());
+        self.imp().toast_overlay.add_toast(toast);
+    }
+
     /// A toast with `title`, plus — when there's a `folder` — a "Show in
     /// Files" button that opens it in the file manager via the OpenURI
     /// portal. Used after an extract and for a batch's summary.

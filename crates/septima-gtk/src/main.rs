@@ -87,6 +87,9 @@ fn main() -> glib::ExitCode {
         let window = window_for(app);
         present(&window);
         nautilus_menu::maybe_show_hint(&window);
+        if nautilus_menu::files_restart_needed() {
+            window.offer_files_restart();
+        }
         #[cfg(feature = "shots")]
         shots::maybe_start(app, &window);
     });
@@ -212,6 +215,10 @@ fn setup_app_actions(app: &adw::Application) {
         })
         .build();
     app.add_action_entries([about, shortcuts, capabilities, nautilus_menu_action, quit, restart]);
+    // The right-click menu entry is hidden where there is no Files for it.
+    if let Some(action) = app.lookup_action("nautilus-menu").and_downcast::<gio::SimpleAction>() {
+        action.set_enabled(nautilus_menu::menu_available());
+    }
 }
 
 fn window_for(app: &adw::Application) -> SeptimaWindow {

@@ -1426,12 +1426,12 @@ msgid "and {} more"
 msgstr "y {} más"
 
 #: data/ui/window.blp
-msgid "_Right-Click Menu in Files…"
-msgstr "Menú de clic _derecho en Archivos…"
+msgid "_Right-Click Menu in GNOME Files…"
+msgstr "Menú de clic _derecho en Archivos de GNOME…"
 
 #: crates/septima-gtk/src/nautilus_menu.rs
-msgid "Right-Click Menu in Files"
-msgstr "Menú de clic derecho en Archivos"
+msgid "Right-Click Menu in GNOME Files"
+msgstr "Menú de clic derecho en Archivos de GNOME"
 
 #: crates/septima-gtk/src/nautilus_menu.rs
 msgid "Copied"
@@ -1439,14 +1439,16 @@ msgstr "Copiado"
 
 #: crates/septima-gtk/src/nautilus_menu.rs
 msgid ""
-"Nanago can add a “Nanago” entry to the right-click menu of Files, to "
-"compress your selection or extract archives. A Flatpak can't change the "
-"system, so this has to be done by hand, once."
+"Nanago can add a “Nanago” entry to the right-click menu of GNOME Files "
+"(Nautilus), to compress your selection or extract archives. A Flatpak "
+"can't change the system, so this has to be done by hand, once. Other "
+"file managers aren't supported yet."
 msgstr ""
 "Nanago puede agregar una entrada «Nanago» al menú de clic derecho de "
-"Archivos, para comprimir tu selección o extraer comprimidos. Un Flatpak "
-"no puede modificar el sistema, así que esto se hace a mano, una sola "
-"vez."
+"Archivos de GNOME (Nautilus), para comprimir tu selección o extraer "
+"comprimidos. Un Flatpak no puede modificar el sistema, así que esto se "
+"hace a mano, una sola vez. Otros gestores de archivos aún no están "
+"soportados."
 
 #: crates/septima-gtk/src/nautilus_menu.rs
 msgid ""
@@ -1468,10 +1470,18 @@ msgstr ""
 
 #: crates/septima-gtk/src/nautilus_menu.rs
 msgid ""
-"The “Nanago” entry in the right-click menu of Files comes with the "
-"installation. If you don't see it, install the nautilus-python package "
-"and restart Files with this command:"
+"The “Nanago” entry in the right-click menu of GNOME Files (Nautilus) "
+"comes with the installation. If you don't see it, install the "
+"nautilus-python package and restart Files with this command:"
 msgstr ""
-"La entrada «Nanago» del menú de clic derecho de Archivos viene con la "
-"instalación. Si no la ves, instala el paquete nautilus-python y reinicia "
-"Archivos con este comando:"
+"La entrada «Nanago» del menú de clic derecho de Archivos de GNOME "
+"(Nautilus) viene con la instalación. Si no la ves, instala el paquete "
+"nautilus-python y reinicia Archivos con este comando:"
+
+#: crates/septima-gtk/src/window.rs
+msgid "Restart Files to see the Nanago menu"
+msgstr "Reinicia Archivos para ver el menú de Nanago"
+
+#: crates/septima-gtk/src/window.rs
+msgid "Restart Files"
+msgstr "Reiniciar Archivos"

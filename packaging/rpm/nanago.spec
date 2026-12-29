@@ -43,8 +43,9 @@ BuildRequires:  pkgconfig(libadwaita-1) >= 1.8
 Requires:       gtk4 >= 4.10
 Requires:       libadwaita >= 1.8
 Requires:       hicolor-icon-theme
-# The right-click menu in Files (Nautilus); the app works without it.
-Recommends:     nautilus-python
+# The right-click menu in Files (Nautilus); the app works without it, and it is
+# only pulled in where Files is already installed (not on KDE, Cosmic...).
+Recommends:     (nautilus-python if nautilus)
 
 %description
 Nanago is a native GNOME (GTK4 / libadwaita) archive manager: open, browse,

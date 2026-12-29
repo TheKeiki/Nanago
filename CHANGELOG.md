@@ -10,9 +10,8 @@ form, are in the app's About window.
 A right-click menu in Files, a Type column, sortable columns and a floating
 progress window.
 
-- **Right-click menu in Files** — Added an nautilus-python extension for a *Nanago* submenu with *Compress…*, *Extract Here* and *Extract to "name"* (or *Extract Each to Its Own Folder* for several). In the Flatpak, added a window that loaded the first time it starts,
-  shows the manual steps to add the extension and menu, since Flatpaks have permission and access restrictions outside their sandbox.
-- **FLoating window for extraction from the Files/Nautilus Menu** — only a small progress
+- **Right-click menu in Files** — Added a nautilus-python extension for a *Nanago* submenu with *Compress…*, *Extract Here* and *Extract to "name"* (or *Extract Each to Its Own Folder* for several). In the Flatpak, Added a pop-up window that appears when the program is first launched, it shows the manual steps to add the extension and menu since Flatpaks have permission and access restrictions outside their sandbox.
+- **Floating window for extraction from the Files/Nautilus Menu** — only a small progress
   window shows, and Nanago quits when it is done. If something fails or needs
   a password, the main window opens to say so. Files that already exist are
   kept and the new ones are renamed.
