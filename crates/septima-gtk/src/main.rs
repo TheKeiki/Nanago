@@ -112,7 +112,10 @@ fn main() -> glib::ExitCode {
             let opened_for_this = app.active_window().is_none();
             let window = window_for(app);
             window.extract_into(dest, files, opened_for_this);
-            present(&window);
+            // Only the progress window shows, unless something needs a look.
+            if !window.is_headless() {
+                present(&window);
+            }
         } else if options.contains("add") {
             let window = window_for(app);
             window.add_to_new_archive(files);
@@ -218,9 +221,8 @@ fn window_for(app: &adw::Application) -> SeptimaWindow {
 }
 
 fn present(window: &SeptimaWindow) {
-    // Fully qualified: adw::prelude globs several traits that each define
-    // `present()`, so a bare method call is ambiguous.
-    gtk::prelude::GtkWindowExt::present(window);
+    // Also ends a job-only run's hidden mode: a window shown on purpose stays.
+    window.reveal();
 }
 
 fn load_css() {

@@ -92,6 +92,10 @@ mod imp {
         /// The window was opened only to run a command-line job (the file
         /// manager's menu): it closes once nothing is left to do or show.
         pub close_when_idle: Cell<bool>,
+        /// The window has not been shown on purpose: only the progress window
+        /// is, for a job started from the file manager. Anything that needs
+        /// the user (an error, a password) brings the window up (`reveal`).
+        pub headless: Cell<bool>,
         /// Holds extract and create jobs back so only a few `7zz` run at once.
         pub job_gate: RefCell<JobGate<Box<dyn FnOnce()>>>,
         /// The currently open archive, used as the extract source.
@@ -1919,7 +1923,7 @@ impl SeptimaWindow {
             ui.pending.take();
             if ui.rows.first_child().is_some() && !ui.shown.get() {
                 ui.shown.set(true);
-                ui.dialog.present(Some(&window));
+                ui.surface.present(&window);
             }
         });
         ui.pending.replace(Some(id));
@@ -1936,7 +1940,8 @@ impl SeptimaWindow {
             id.remove();
         }
         if ui.shown.get() {
-            ui.dialog.force_close();
+            ui.surface.dismiss();
+            ui.shown.set(false);
         }
     }
 
@@ -2054,7 +2059,36 @@ impl SeptimaWindow {
             && imp.archive_path.borrow().is_none()
             && self.jobs_ui().rows.first_child().is_none()
         {
-            gtk::prelude::GtkWindowExt::close(self);
+            if imp.headless.get() {
+                // `close` does nothing to a window that was never shown.
+                let app = gtk::prelude::GtkWindowExt::application(self);
+                gtk::prelude::GtkWindowExt::destroy(self);
+                if let Some(app) = app {
+                    app.quit();
+                }
+            } else {
+                gtk::prelude::GtkWindowExt::close(self);
+            }
+        }
+    }
+
+    /// Whether the window is being kept out of sight (see `headless`).
+    pub fn is_headless(&self) -> bool {
+        self.imp().headless.get()
+    }
+
+    /// Show the window, for good: it stays until the user closes it.
+    pub fn reveal(&self) {
+        let imp = self.imp();
+        imp.headless.set(false);
+        imp.close_when_idle.set(false);
+        gtk::prelude::GtkWindowExt::present(self);
+    }
+
+    /// Before an alert or a prompt: they need a window the user can see.
+    fn reveal_if_headless(&self) {
+        if self.imp().headless.get() {
+            self.reveal();
         }
     }
 
@@ -2070,6 +2104,7 @@ impl SeptimaWindow {
         F: Fn(String) + 'static,
         C: Fn() + 'static,
     {
+        self.reveal_if_headless();
         let dialog = adw::AlertDialog::new(Some(&gettext("Password Required")), Some(body));
         dialog.add_response("cancel", &gettext("Cancel"));
         dialog.add_response("unlock", &gettext("Unlock"));
@@ -2108,12 +2143,14 @@ impl SeptimaWindow {
 
     /// `--extract-to`: extract every archive in `files` straight into `dest`,
     /// asking nothing. Files already there are kept (the new ones are
-    /// renamed). The run is quiet: no summary toast, and with `opened_for_this`
-    /// the window closes itself once the work ends cleanly (see
-    /// `close_if_idle`). Problems and passwords still ask.
+    /// renamed). The run is quiet: no summary toast. With `opened_for_this`
+    /// the main window isn't shown at all, only the progress window, and the
+    /// app ends once the work ends cleanly (see `close_if_idle`). Problems
+    /// and passwords still ask, and bring the window up to do it.
     pub fn extract_into(&self, dest: PathBuf, files: Vec<gio::File>, opened_for_this: bool) {
         if opened_for_this {
             self.imp().close_when_idle.set(true);
+            self.imp().headless.set(true);
         }
         // Say which ones, not just that some failed: a path with spaces that
         // lost its quotes shows up here as the pieces it was split into.
@@ -2848,6 +2885,7 @@ impl SeptimaWindow {
     /// A long one — a big batch's list of failures — scrolls inside the
     /// dialog instead of growing it past the screen.
     fn show_alert(&self, heading: &str, message: &str) {
+        self.reveal_if_headless();
         let message = message.trim();
         let dialog = if message.lines().count() > REPORT_LINES_BEFORE_SCROLL {
             let label = gtk::Label::builder()
@@ -2881,12 +2919,37 @@ const JOB_ROWS_SHOWN: usize = 5;
 /// How long a job runs before the jobs window opens for it.
 const JOBS_WINDOW_DELAY: std::time::Duration = std::time::Duration::from_millis(400);
 
+/// Where the jobs list is shown: a dialog floating over the main window, or,
+/// when the main window is being kept out of sight (a job started from the
+/// file manager), a small window of its own.
+#[derive(Debug)]
+enum JobsSurface {
+    Dialog(adw::Dialog),
+    Window(adw::Window),
+}
+
+impl JobsSurface {
+    fn present(&self, parent: &SeptimaWindow) {
+        match self {
+            Self::Dialog(dialog) => dialog.present(Some(parent)),
+            Self::Window(window) => gtk::prelude::GtkWindowExt::present(window),
+        }
+    }
+
+    fn dismiss(&self) {
+        match self {
+            Self::Dialog(dialog) => dialog.force_close(),
+            Self::Window(window) => window.set_visible(false),
+        }
+    }
+}
+
 /// The floating window that shows what is running: one progress row per job
 /// and a single Cancel that stops them all. It blocks the main window while
 /// open, as the progress window of WinRAR does.
 #[derive(Debug)]
 struct JobsUi {
-    dialog: adw::Dialog,
+    surface: JobsSurface,
     /// "3 running, 2 waiting" — only with more than one job.
     summary: gtk::Label,
     scroller: gtk::ScrolledWindow,
@@ -2928,13 +2991,6 @@ impl JobsUi {
         content.append(&scroller);
         content.append(&cancel);
 
-        // Esc and the like can't close it: they ask to cancel instead.
-        let dialog = adw::Dialog::builder()
-            .child(&content)
-            .follows_content_size(true)
-            .can_close(false)
-            .build();
-
         let weak = window.downgrade();
         cancel.connect_clicked(move |button| {
             button.set_sensitive(false);
@@ -2942,21 +2998,53 @@ impl JobsUi {
                 window.cancel_all_jobs();
             }
         });
-        let weak = window.downgrade();
-        dialog.connect_close_attempt(move |_| {
-            if let Some(window) = weak.upgrade() {
-                window.jobs_ui().cancel.set_sensitive(false);
-                window.cancel_all_jobs();
-            }
-        });
-        let weak = window.downgrade();
-        dialog.connect_closed(move |_| {
-            if let Some(window) = weak.upgrade() {
-                window.jobs_ui().shown.set(false);
-            }
-        });
 
-        Self { dialog, summary, scroller, rows, cancel, pending: RefCell::new(None), shown: Cell::new(false) }
+        // Closing it any other way (Esc, the window's own close) asks to
+        // cancel instead.
+        let ask_to_cancel = {
+            let weak = window.downgrade();
+            move || {
+                if let Some(window) = weak.upgrade() {
+                    window.jobs_ui().cancel.set_sensitive(false);
+                    window.cancel_all_jobs();
+                }
+            }
+        };
+        let surface = if window.imp().headless.get() {
+            let header = adw::HeaderBar::builder()
+                .show_start_title_buttons(false)
+                .show_end_title_buttons(false)
+                .build();
+            let view = adw::ToolbarView::new();
+            view.add_top_bar(&header);
+            view.set_content(Some(&content));
+            let progress = adw::Window::builder()
+                .title(gettext("Nanago"))
+                .content(&view)
+                .resizable(false)
+                .build();
+            progress.connect_close_request(move |_| {
+                ask_to_cancel();
+                glib::Propagation::Stop
+            });
+            JobsSurface::Window(progress)
+        } else {
+            let dialog = adw::Dialog::builder()
+                .child(&content)
+                .follows_content_size(true)
+                .can_close(false)
+                .build();
+            dialog.connect_close_attempt(move |_| ask_to_cancel());
+            let weak = window.downgrade();
+            dialog.connect_closed(move |_| {
+                if let Some(window) = weak.upgrade() {
+                    window.jobs_ui().shown.set(false);
+                }
+            });
+            JobsSurface::Dialog(dialog)
+        };
+
+        Self { surface, summary, scroller, rows, cancel, pending: RefCell::new(None), shown: Cell::new(false) }
     }
 }
 
